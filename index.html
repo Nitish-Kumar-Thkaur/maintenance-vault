@@ -5,96 +5,107 @@
 <title>Maintenance Vault</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{--red:#c8102e;--red2:#a30d25;--bg:#f1f3f7;--card:#fff;--tx:#1a1f2b;--mut:#677084;--bd:#d9dde5}
-@media (prefers-color-scheme:dark){:root{--bg:#13161c;--card:#1c2028;--tx:#e9ecf1;--mut:#9ba5b5;--bd:#2f3541}}
+:root{--red:#b4122c;--bg:#f3f4f6;--card:#fff;--tx:#1d2330;--mut:#5f6b7a;--bd:#d3d8e0;--soft:#e9ecf1;--nav:#1f2530}
+@media (prefers-color-scheme:dark){:root{--red:#e04158;--bg:#14171c;--card:#1c2027;--tx:#e6e9ee;--mut:#98a2b0;--bd:#303744;--soft:#262c36;--nav:#0f1217}}
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.top{background:linear-gradient(90deg,var(--red2),var(--red));color:#fff;padding:12px 16px}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.top{background:var(--nav);color:#fff;padding:10px 16px;border-bottom:3px solid var(--red)}
 .in{max-width:940px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.top b{letter-spacing:.5px;font-size:18px}.top small{display:block;font-size:11px;opacity:.85}
-.who{display:flex;align-items:center;gap:8px;font-size:13px}
-.av{width:34px;height:34px;border-radius:50%;background:#fff;color:var(--red);font-weight:800;display:flex;align-items:center;justify-content:center}
-.out{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.55);border-radius:4px;padding:7px 11px;font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px}
+.mark{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:3px;background:var(--red);color:#fff;font-size:12px;font-weight:700;letter-spacing:.5px}
+.who{display:flex;align-items:center;gap:10px;font-size:13px}.who small{display:block;opacity:.7;font-size:11px}
+.av{width:30px;height:30px;border-radius:50%;background:#39414f;color:#fff;font-weight:600;font-size:12px;display:flex;align-items:center;justify-content:center}
+.out{background:none;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:3px;padding:5px 10px;font:inherit;font-size:13px;cursor:pointer}
 .wrap{max-width:940px;margin:0 auto;padding:14px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:16px;margin-bottom:14px}
-h2{font-size:15px;margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:3px;padding:16px;margin-bottom:14px}
+h2{font-size:12px;margin:0 0 12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);font-weight:700}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:560px){.grid{grid-template-columns:1fr}}
-label{display:block;font-size:12px;font-weight:700;color:var(--mut);margin:0 0 4px}
-input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-radius:4px;background:var(--bg);color:var(--tx);font:inherit}
+label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:0 0 4px}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--bd);border-radius:3px;background:var(--card);color:var(--tx);font:inherit}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--red);outline-offset:-1px}
-.btn{padding:10px 18px;border:0;border-radius:3px;background:#e11d2e;color:#fff;font:inherit;font-weight:700;cursor:pointer}
-.btn2{padding:9px 14px;border:1px solid var(--bd);border-radius:3px;background:var(--card);color:var(--tx);font:inherit;font-weight:600;cursor:pointer}
+.btn{padding:9px 16px;border:1px solid var(--red);border-radius:3px;background:var(--red);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.btn2{padding:8px 14px;border:1px solid var(--bd);border-radius:3px;background:var(--card);color:var(--tx);font:inherit;font-weight:500;cursor:pointer}
 .btn:disabled,.btn2:disabled{opacity:.5}
+.lnk{background:none;border:0;color:var(--red);font:inherit;font-size:13px;padding:4px 7px;cursor:pointer}.lnk:hover{text-decoration:underline}
+.acts{display:flex;flex-wrap:wrap;align-items:center}
 .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
-.views{display:flex;gap:8px;margin-bottom:14px;overflow-x:auto}.views .on{background:var(--red);color:#fff;border-color:var(--red)}
+.views{display:flex;border-bottom:1px solid var(--bd);margin-bottom:14px;overflow-x:auto}
+.views .btn2{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:10px 14px;color:var(--mut);font-weight:600;white-space:nowrap}
+.views .btn2.on{border-bottom-color:var(--red);color:var(--tx)}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}@media(max-width:560px){.stats{grid-template-columns:repeat(2,1fr)}}
-.st{background:var(--card);border:1px solid var(--bd);border-left:4px solid var(--red);border-radius:6px;padding:12px}.st b{display:block;font-size:22px}.st span{font-size:12px;color:var(--mut)}
-.pv{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.pv div{position:relative;width:72px;height:72px;border:1px solid var(--bd);border-radius:4px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--mut);text-align:center}
+.st{background:var(--card);border:1px solid var(--bd);border-radius:3px;padding:10px 12px}.st b{display:block;font-size:20px;font-weight:600}.st span{font-size:12px;color:var(--mut)}
+details summary{cursor:pointer}
+.pv{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.pv div{position:relative;width:72px;height:72px;border:1px solid var(--bd);border-radius:3px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--mut);text-align:center}
 .pv img{width:100%;height:100%;object-fit:cover}.pv button{position:absolute;top:2px;right:2px;padding:0 6px;border:0;border-radius:99px;background:rgba(0,0,0,.65);color:#fff}
-.tabs{display:flex;gap:6px;overflow-x:auto;margin:10px 0 4px}.tab{padding:6px 13px;border-radius:99px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer;font-size:13px;white-space:nowrap}.tab.on{background:var(--red);color:#fff;border-color:var(--red)}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:10px 0 4px}.tab{padding:5px 11px;border-radius:3px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer;font-size:13px;white-space:nowrap}.tab.on{background:var(--tx);color:var(--card);border-color:var(--tx)}
 .bar{display:grid;grid-template-columns:2fr 1fr;gap:10px}@media(max-width:560px){.bar{grid-template-columns:1fr}}
-.row{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--bd)}.row:first-child{border-top:0}
-.th{width:52px;height:52px;border-radius:6px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:24px;overflow:hidden;flex:none}.th img{width:100%;height:100%;object-fit:cover}
-.info{flex:1;min-width:0}.t{font-weight:700;overflow-wrap:anywhere}.m{font-size:12px;color:var(--mut);margin-top:2px}
-.chip{display:inline-block;font-size:11px;background:var(--red);color:#fff;padding:1px 8px;border-radius:3px;margin-right:6px;font-weight:700}
-.dl{background:transparent;border:0;color:var(--red);cursor:pointer;font-size:16px;padding:6px}
-.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:var(--mut);font-size:12px;padding:6px 4px}td{padding:8px 4px;border-top:1px solid var(--bd)}
-.empty{color:var(--mut);text-align:center;padding:18px 0;font-size:14px}.msg{font-size:13px;margin-top:10px;min-height:18px}
-.lg{max-width:420px;margin:7vh auto 0;background:var(--card);border:1px solid var(--bd);border-top:6px solid var(--red);border-radius:6px;padding:24px}
-.lg h1{font-size:22px;margin:4px 0 2px;text-align:center}.lg p{text-align:center;color:var(--mut);font-size:13px;margin:0 0 18px}.lg label{margin-top:12px}
-.brand{text-align:center;color:var(--red);font-weight:800;letter-spacing:1px;font-size:14px}
-.dlg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}.box{background:var(--card);border-radius:8px;padding:18px;max-width:380px;width:100%}
+.row{display:flex;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--bd)}.row:first-child{border-top:0}
+.th{width:44px;height:44px;border-radius:3px;background:var(--soft);color:var(--mut);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;overflow:hidden;flex:none}.th img{width:100%;height:100%;object-fit:cover}
+.info{flex:1;min-width:0}.t{font-weight:600;overflow-wrap:anywhere}.m{font-size:12px;color:var(--mut);margin-top:2px}
+.chip{display:inline-block;font-size:11px;background:var(--soft);color:var(--tx);padding:1px 7px;border-radius:3px;margin-right:6px;font-weight:600}
+.ck{width:18px;height:18px;flex:none;padding:0}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:var(--mut);font-size:12px;padding:6px 4px;font-weight:600}td{padding:8px 4px;border-top:1px solid var(--bd)}
+#xb td{min-width:64px}#xb td.ro{color:var(--mut)}#xb td[contenteditable="true"]{background:rgba(180,18,44,.07);outline:1px solid var(--bd)}#xb th{background:var(--bg);text-align:center}
+.empty{color:var(--mut);text-align:center;padding:18px 0}.msg{font-size:13px;margin-top:10px;min-height:18px}
+.lg{max-width:380px;margin:9vh auto 0;background:var(--card);border:1px solid var(--bd);border-radius:3px;padding:24px}
+.lg h1{font-size:20px;margin:0 0 6px;font-weight:600}.lg label{margin-top:12px}.lg .brand{margin-bottom:20px}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}.box{background:var(--card);border-radius:3px;padding:18px;max-width:380px;width:100%}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
 <body>
 <!-- ============ LOGIN ============ -->
-<div id="login"><div class="lg"><div class="brand">🛠️ MAINTENANCE VAULT</div><h1>Welcome Back</h1><p><i>Please enter your details below</i></p>
-<label>User ID:</label><input id="lw" autocomplete="username"><label>Password :</label><input id="lp" type="password" autocomplete="current-password">
-<div class="btns" style="justify-content:center"><button class="btn" id="lgo">LOGIN</button><button class="btn" id="lclr">CLEAR</button></div>
-<div class="msg" id="lm" style="text-align:center"></div><div id="lh" style="text-align:center;font-size:11px;color:var(--mut);margin-top:6px"></div></div></div>
+<div id="login"><div class="lg"><div class="brand"><span class="mark">MV</span>Maintenance Vault</div><h1>Sign in</h1>
+<label>User ID</label><input id="lw" autocomplete="username"><label>Password</label><input id="lp" type="password" autocomplete="current-password">
+<div class="btns"><button class="btn" id="lgo">Sign in</button><button class="btn2" id="lclr">Clear</button></div>
+<div class="msg" id="lm"></div><div id="lh" style="font-size:11px;color:var(--mut);margin-top:6px"></div></div></div>
 
 <!-- ============ APP ============ -->
 <div id="app" hidden>
-<div class="top"><div class="in"><div><b>MAINTENANCE VAULT</b><small>Document &amp; Photo Management</small></div>
-<div class="who"><div class="av" id="av"></div><div><b id="wn" style="font-size:13px;letter-spacing:0"></b><small id="wr"></small></div><button class="out" id="cp">🔑 Password</button><button class="out" id="out">⎋ Logout</button></div></div></div>
+<div class="top"><div class="in"><div class="brand"><span class="mark">MV</span>Maintenance Vault</div>
+<div class="who"><div class="av" id="av"></div><div><b id="wn"></b><small id="wr"></small></div><button class="out" id="cp">Password</button><button class="out" id="out">Logout</button></div></div></div>
 <div class="wrap">
-<div class="views"><button class="btn2" id="vd">📊 Dashboard</button><button class="btn2" id="vr">🗂️ Records</button><button class="btn2" id="vu">👥 Users</button><button class="btn2" id="vc">🏷️ Categories</button></div>
-<div class="stats"><div class="st"><b id="s1">0</b><span>Total records</span></div><div class="st"><b id="s2">0</b><span>Machines</span></div><div class="st"><b id="s3">0</b><span>Photos</span></div><div class="st"><b id="s4">0</b><span>This month</span></div></div>
+<div class="views"><button class="btn2" id="vd">Dashboard</button><button class="btn2" id="vr">Records</button><button class="btn2" id="vu">Users</button><button class="btn2" id="vc">Categories</button></div>
+<div class="stats" id="stats"><div class="st"><b id="s1">0</b><span>Total records</span></div><div class="st"><b id="s2">0</b><span>Machines</span></div><div class="st"><b id="s3">0</b><span>Photos</span></div><div class="st"><b id="s4">0</b><span>This month</span></div></div>
 
 <div id="dash"></div>
 
-<div class="card" id="up"><h2>Upload document / photo</h2>
-<div class="grid"><div><label>Machine / Line / OP *</label><input id="mc" list="mcl" placeholder="e.g. OP40 Grinding"><datalist id="mcl"></datalist></div>
-<div><label>Category</label><select id="cat"></select></div>
-<div><label>Title (optional)</label><input id="ti"></div><div><label>Date</label><input id="dt" type="date"></div></div>
-<div style="margin-top:12px"><label>Remark (optional)</label><textarea id="rm" rows="2"></textarea></div>
-<div class="btns"><button class="btn2" id="bcam">📷 Take Photo</button><button class="btn2" id="bfile">📎 Choose Files</button></div>
+<div class="card" id="up"><h2>Upload</h2>
+<label>Machine / Line / OP *</label><input id="mc" list="mcl" placeholder="e.g. OP40 Grinding"><datalist id="mcl"></datalist>
+<details style="margin-top:12px"><summary style="cursor:pointer;color:var(--mut);font-size:13px">More details (optional)</summary>
+<div class="grid" style="margin-top:10px"><div><label>Category (leave on Other = automatic)</label><select id="cat"></select></div>
+<div><label>Title</label><input id="ti"></div><div><label>Date</label><input id="dt" type="date"></div>
+<div><label>Valid until (e.g. work permit)</label><input id="vt" type="date"></div></div>
+<div style="margin-top:12px"><label>Remark</label><textarea id="rm" rows="2"></textarea></div></details>
+<div class="btns"><button class="btn2" id="bcam">Take photo</button><button class="btn2" id="bfile">Choose files</button></div>
 <input id="icam" type="file" accept="image/*" capture="environment" hidden><input id="ifile" type="file" accept=".pdf,.xlsx,.xls,.xlsm,.csv,image/*,.txt,.doc,.docx" multiple hidden>
-<div class="pv" id="pv"></div><div class="btns"><button class="btn" id="go">⬆ Upload</button></div><div class="msg" id="msg"></div></div>
+<div class="pv" id="pv"></div><div class="btns"><button class="btn" id="go">Upload</button></div><div class="msg" id="msg"></div></div>
 
 <div class="card" id="lc">
-<div class="bar"><input id="q" placeholder="🔍 Search title, remark, file…"><select id="fm"></select></div>
-<div class="bar" style="margin-top:10px"><div><label>From date</label><input id="df" type="date"></div><div><label>To date</label><input id="dtt" type="date"></div></div>
-<div class="tabs" id="tabs"></div><div id="list"><div class="empty">Loading…</div></div></div>
+<div class="bar"><input id="q" placeholder="Search title, remark, file"><select id="fm"></select></div>
+<details style="margin-top:10px"><summary style="cursor:pointer;color:var(--mut);font-size:13px">Date filter</summary><div class="bar" style="margin-top:8px"><div><label>From date</label><input id="df" type="date"></div><div><label>To date</label><input id="dtt" type="date"></div></div></details>
+<div class="tabs" id="tabs"></div>
+<div id="bulk" hidden style="display:flex;justify-content:space-between;align-items:center;margin:8px 0"><label style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="sall" class="ck"> Select all</label><button class="btn" id="bdel" disabled>Delete selected (<span id="bn">0</span>)</button></div><div id="list"><div class="empty">Loading…</div></div></div>
 
 <div id="usr" hidden>
-<div class="card"><h2>👥 Add user</h2><div class="grid"><div><label>User ID *</label><input id="uw"></div><div><label>Name *</label><input id="un"></div>
+<div class="card"><h2>Add user</h2><div class="grid"><div><label>User ID *</label><input id="uw"></div><div><label>Name *</label><input id="un"></div>
 <div><label>Password * (min 6)</label><input id="up2" autocomplete="off"></div><div><label>Role</label><select id="ur"><option value="member">Member (upload)</option><option value="admin">Admin (full access)</option></select></div></div>
 <div class="btns"><button class="btn" id="uadd">Create user</button></div><div class="msg" id="um"></div></div>
 <div class="card"><h2>Users</h2><div id="ulist"></div></div></div>
 
-<div id="cts" hidden><div class="card"><h2>🏷️ Categories</h2><div id="clist"></div>
-<div class="grid" style="margin-top:12px"><div><label>Icon (emoji)</label><input id="cni" maxlength="4" placeholder="📁"></div><div><label>Name</label><input id="cnn" placeholder="e.g. Safety Audit"></div></div>
+<div id="cts" hidden><div class="card"><h2>Categories</h2><div id="clist"></div>
+<div class="grid" style="margin-top:12px"><input id="cni" type="hidden"><div><label>Name</label><input id="cnn" placeholder="e.g. Safety Audit"></div></div>
 <div class="btns"><button class="btn2" id="cadd">+ Add category</button><button class="btn" id="csave">Save changes</button></div><div class="msg" id="cm"></div></div></div>
 </div></div>
 
 <!-- ============ MODALS ============ -->
 <div class="dlg" id="cam" hidden style="flex-direction:column;gap:12px;background:#000"><video id="cv" autoplay playsinline muted style="max-width:100%;max-height:68vh;border-radius:8px;background:#111"></video><div id="ccount" style="color:#fff;font-size:13px;min-height:18px"></div>
-<div class="btns" style="justify-content:center;align-items:center"><button class="btn2" id="cflip">🔄 Flip</button><button class="btn" id="cshot" style="padding:14px 24px;border-radius:99px">📸 Capture</button><button class="btn2" id="cdone">✔ Done</button></div></div>
-<div class="dlg" id="xm" hidden><div class="box" style="max-width:96vw;width:900px;max-height:90vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 id="xt" style="margin:0"></h2><span style="display:flex;gap:8px"><button class="btn2" id="xdl">⬇ Download</button><button class="btn2" id="xc">✕ Close</button></span></div><div class="tabs" id="xs"></div><div class="tw" id="xb"></div></div></div>
-<div class="dlg" id="pwd" hidden><div class="box"><h2>🔑 Change password</h2><label>Current password</label><input id="po" type="password"><label style="margin-top:10px">New password (min 6)</label><input id="pn" type="password"><label style="margin-top:10px">Confirm new password</label><input id="pc" type="password"><div class="msg" id="pm"></div><div class="btns"><button class="btn2" id="pcancel">Cancel</button><button class="btn" id="psave">Save</button></div></div></div>
+<div class="btns" style="justify-content:center;align-items:center"><button class="btn2" id="cflip">Flip</button><button class="btn" id="cshot" style="padding:14px 24px;border-radius:99px">Capture</button><button class="btn2" id="cdone">Done</button></div></div>
+<div class="dlg" id="xm" hidden><div class="box" style="max-width:96vw;width:900px;max-height:90vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 id="xt" style="margin:0"></h2><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn2" id="xed" hidden>Edit</button><button class="btn" id="xsv" hidden>Save</button><button class="btn2" id="xdl">Download</button><button class="btn2" id="xc">Close</button></span></div><div class="tabs" id="xs"></div><div class="msg" id="xmsg"></div><div class="tw" id="xb"></div></div></div>
+<div class="dlg" id="pwd" hidden><div class="box"><h2>Change password</h2><label>Current password</label><input id="po" type="password"><label style="margin-top:10px">New password (min 6)</label><input id="pn" type="password"><label style="margin-top:10px">Confirm new password</label><input id="pc" type="password"><div class="msg" id="pm"></div><div class="btns"><button class="btn2" id="pcancel">Cancel</button><button class="btn" id="psave">Save</button></div></div></div>
+<div class="dlg" id="em" hidden><div class="box" style="max-height:90vh;overflow:auto"><h2>Edit record</h2><label>Title</label><input id="et"><label style="margin-top:10px">Machine</label><input id="emc" list="mcl"><label style="margin-top:10px">Category</label><select id="ec"></select><label style="margin-top:10px">Date</label><input id="ed" type="date"><label style="margin-top:10px">Valid until</label><input id="ev" type="date"><label style="margin-top:10px">Remark</label><textarea id="er" rows="2"></textarea><div class="msg" id="eme"></div><div class="btns"><button class="btn2" id="ecancel">Cancel</button><button class="btn" id="esave">Save</button></div></div></div>
 <div class="dlg" id="dlg" hidden><div class="box"><p id="dtx" style="margin-top:0"></p><div class="btns"><button class="btn2" id="dno">Cancel</button><button class="btn" id="dyes">Yes, delete</button></div></div></div>
 <div class="dlg" id="lb" hidden style="cursor:zoom-out"><img id="lbi" alt="" style="max-width:100%;max-height:90vh;border-radius:6px"></div>
 
@@ -104,10 +115,7 @@ window.addEventListener("error",function(e){var m=document.getElementById("lm");
 setTimeout(function(){if(!window.__vaultReady){var m=document.getElementById("lm");if(m)m.textContent="The app could not start. Your network or browser may be blocking Firebase (www.gstatic.com / googleapis.com). Try mobile data or another browser."}},6000);
 </script>
 <script type="module">
-/* =====================================================================
-   1) FIREBASE CONFIG  →  paste your own values (Firebase console →
-      Project settings → Your apps → Web app → SDK config)
-   ===================================================================== */
+// Firebase web config: Project settings > Your apps > SDK setup
 const firebaseConfig={
   apiKey:"AIzaSyCA0mTE-PXMxrDphQrTmul6B_duqi_ZD3k",
   authDomain:"maintenance-vault-13b3c.firebaseapp.com",
@@ -127,24 +135,29 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const mail=w=>String(w).trim().toLowerCase()+"@wwid.vault";   // User ID → login e-mail
 const MAX=8*1024*1024, CH=650000;                              // max file size, chunk size (bytes)
-const DEFAULT_CATS=[["permit","📝","Work Permit"],["pdf","📄","PDF / Document"],["check","✅","Check Sheet"],["excel","📊","Excel Sheet"],["report","🔧","Maintenance Report"],["photo","📷","Photo"],["other","📁","Other"]];
+const DEFAULT_CATS=[["permit","","Work Permit"],["pdf","","PDF / Document"],["check","","Check Sheet"],["excel","","Excel Sheet"],["report","","Maintenance Report"],["photo","","Photo"],["other","","Other"]];
 let CATS=DEFAULT_CATS,rows=[],users=[],me=null,unsubs=[],view="rec",filter="all",queue=[],pend=null,stream=null,facing="environment",draftC=[],xshow=null,xcur=null;
 const isAdmin=()=>me&&me.role==="admin";
-const cat1=id=>CATS.find(c=>c[0]===id)||[id||"other","📁",id||"Other"];
+const cat1=id=>CATS.find(c=>c[0]===id)||[id||"other","",id||"Other"];
 const isImg=r=>(r.type||"").startsWith("image/");
 const isXl=n=>/\.(xlsx|xls|xlsm)$/i.test(n||"");
 const ms=()=>[...new Set(rows.map(r=>r.machine).filter(Boolean))].sort();
+const ftype=r=>((r.fileName||"").split(".").pop()||"FILE").toUpperCase().slice(0,4);
+const fmtSize=n=>n>=1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB";
+const daysLeft=r=>Math.ceil((new Date(r.validTill+"T23:59:59")-new Date())/86400000);
+const expiry=r=>{if(!r.validTill)return"";const d=daysLeft(r);return d<0?'<span class="chip" style="background:#7f1d1d">Expired</span>':d<=14?`<span class="chip" style="background:#b45309">Expires in ${d} d</span>`:""};
 const ts=r=>r.createdAt&&r.createdAt.toMillis?r.createdAt.toMillis():Date.now();
 
-/* ============================ AUTH ============================ */
+// AUTH
 $("dt").value=new Date().toISOString().slice(0,10);
+try{$("mc").value=localStorage.getItem("lastMachine")||""}catch(e){}
 async function login(){
   const w=$("lw").value.trim(),p=$("lp").value;
   if(!w||!p){$("lm").textContent="Enter your User ID and password.";return}
   if(/PASTE/.test(firebaseConfig.apiKey+firebaseConfig.projectId)){$("lm").textContent="Firebase config is not filled in index.html yet.";return}
   $("lgo").disabled=true;$("lm").textContent="Checking…";
   try{await signInWithEmailAndPassword(auth,mail(w),p);$("lp").value=""}
-  catch(e){const c=e.code||"";$("lm").textContent=/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c)?"❌ Incorrect User ID or password.":c==="auth/operation-not-allowed"?"Email/Password sign-in is not enabled in Firebase (Authentication → Sign-in method).":c==="auth/unauthorized-domain"?"This website address is not authorized in Firebase (Authentication → Settings → Authorized domains).":/api-key/.test(c)?"Firebase config is wrong (apiKey). Copy it again from Project settings.":c==="auth/network-request-failed"?"No internet connection.":c==="auth/too-many-requests"?"Too many attempts. Wait a few minutes and try again.":"Login error: "+(c||e.message)}
+  catch(e){const c=e.code||"";$("lm").textContent=/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c)?"Incorrect User ID or password.":c==="auth/operation-not-allowed"?"Email/Password sign-in is not enabled in Firebase (Authentication → Sign-in method).":c==="auth/unauthorized-domain"?"This website address is not authorized in Firebase (Authentication → Settings → Authorized domains).":/api-key/.test(c)?"Firebase config is wrong (apiKey). Copy it again from Project settings.":c==="auth/network-request-failed"?"No internet connection.":c==="auth/too-many-requests"?"Too many attempts. Wait a few minutes and try again.":"Login error: "+(c||e.message)}
   $("lgo").disabled=false;
 }
 $("lgo").onclick=login;$("lp").onkeydown=e=>{if(e.key==="Enter")login()};
@@ -162,7 +175,7 @@ onAuthStateChanged(auth,async u=>{
   start();
 });
 
-/* ============================ START / LIVE DATA ============================ */
+// START / LIVE DATA
 function start(){
   $("login").hidden=true;$("app").hidden=false;
   const nm=me.name||me.wwid;
@@ -173,12 +186,12 @@ function start(){
   unsubs.push(onSnapshot(query(collection(db,"records"),orderBy("createdAt","desc")),s=>{rows=s.docs.map(d=>({id:d.id,...d.data()}));render()},e=>{$("list").innerHTML='<div class="empty">Load error: '+esc(e.message)+'</div>'}));
   unsubs.push(onSnapshot(doc(db,"config","cats"),s=>{const l=s.exists()&&s.data().list;if(l&&l.length){CATS=l.map(o=>[o.id,o.icon,o.name]);fillCats();if(view!=="cat")render()}}));
   if(isAdmin())unsubs.push(onSnapshot(collection(db,"users"),s=>{users=s.docs.map(d=>({id:d.id,...d.data()}));if(view==="usr")ulist()}));
-  setView(isAdmin()?"dash":"rec");
+  setView("rec");
 }
-function fillCats(){const v=$("cat").value;$("cat").innerHTML=CATS.map(c=>`<option value="${c[0]}">${c[1]} ${c[2]}</option>`).join("");if(v)$("cat").value=v}
+function fillCats(){const v=$("cat").value;$("cat").innerHTML=CATS.map(c=>`<option value="${c[0]}">${c[2]}</option>`).join("");if(v)$("cat").value=v;else if(CATS.some(c=>c[0]==="other"))$("cat").value="other"}
 function setView(v){
   if(v!==view)draftC=[];view=v;
-  $("dash").hidden=v!=="dash";$("up").hidden=v!=="rec";$("lc").hidden=v!=="rec";$("usr").hidden=v!=="usr";$("cts").hidden=v!=="cat";
+  $("dash").hidden=v!=="dash";$("stats").hidden=v!=="dash";$("up").hidden=v!=="rec";$("lc").hidden=v!=="rec";$("usr").hidden=v!=="usr";$("cts").hidden=v!=="cat";
   [["vd","dash"],["vr","rec"],["vu","usr"],["vc","cat"]].forEach(a=>$(a[0]).classList.toggle("on",v===a[1]));render();
 }
 $("vd").onclick=()=>setView("dash");$("vr").onclick=()=>setView("rec");$("vu").onclick=()=>setView("usr");$("vc").onclick=()=>setView("cat");
@@ -190,25 +203,26 @@ function stats(){
   $("mcl").innerHTML=m.map(x=>`<option value="${esc(x)}">`).join("");
 }
 
-/* ============================ RECORDS LIST ============================ */
+// RECORDS LIST
 function draw(){
-  $("tabs").innerHTML=[["all","","All"],...CATS].map(c=>`<button class="tab ${filter===c[0]?"on":""}" data-k="${c[0]}">${c[1]} ${c[2]}</button>`).join("");
+  $("tabs").innerHTML=[["all","","All"],...CATS].map(c=>`<button class="tab ${filter===c[0]?"on":""}" data-k="${c[0]}">${c[2]}</button>`).join("");
   const q=$("q").value.trim().toLowerCase(),fm=$("fm").value,df=$("df").value,dd=$("dtt").value;
   const list=rows.filter(r=>(filter==="all"||r.cat===filter)&&(!fm||r.machine===fm)&&(!df||(r.date||"")>=df)&&(!dd||(r.date||"")<=dd)&&(!q||[r.title,r.machine,r.remark,r.fileName].join(" ").toLowerCase().includes(q)))
     .sort((a,b)=>(b.date||"").localeCompare(a.date||"")||ts(b)-ts(a));
   $("list").innerHTML=list.length?list.map(r=>{const c=cat1(r.cat);
-    return `<div class="row"><div class="th">${r.thumb?`<img src="${r.thumb}" alt="">`:c[1]}</div>
-<div class="info"><div class="t">${esc(r.title)}</div><div class="m"><span class="chip">${esc(r.machine||"—")}</span>${esc(c[2])} · ${esc(r.date||"")} · ${esc(r.name||"")} (${esc(r.wwid||"")})${r.remark?" · "+esc(r.remark):""}</div></div>
-<button class="btn2" data-act="open" data-id="${r.id}">Open</button><button class="btn2" data-act="dl" data-id="${r.id}" title="Download">⬇</button>${isAdmin()?`<button class="dl" data-act="del" data-id="${r.id}" title="Delete">🗑</button>`:""}</div>`}).join(""):'<div class="empty">No records found.</div>';
+    return `<div class="row">${isAdmin()?`<input type="checkbox" class="ck" data-id="${r.id}" ${sel.has(r.id)?"checked":""}>`:""}<div class="th">${r.thumb?`<img src="${r.thumb}" alt="">`:ftype(r)}</div>
+<div class="info"><div class="t">${esc(r.title)}</div><div class="m"><span class="chip">${esc(r.machine||"—")}</span>${expiry(r)}${esc(c[2])} · ${esc(r.date||"")}${r.size?" · "+fmtSize(r.size):""} · ${esc(r.name||"")} (${esc(r.wwid||"")})${r.remark?" · "+esc(r.remark):""}</div></div>
+<div class="acts"><button class="lnk" data-act="open" data-id="${r.id}">Open</button><button class="lnk" data-act="dl" data-id="${r.id}">Download</button>${isAdmin()?`<button class="lnk" data-act="edit" data-id="${r.id}">Edit</button><button class="lnk" data-act="del" data-id="${r.id}">Delete</button>`:""}</div></div>`}).join(""):'<div class="empty">No records found.</div>';updateBulk();
 }
 ["q","fm","df","dtt"].forEach(i=>$(i).oninput=draw);
 
-/* ============================ DASHBOARD (admin) ============================ */
+// DASHBOARD (admin)
 function dash(){
-  const m=ms(),rec=rows.slice(0,6);
-  $("dash").innerHTML=`<div class="btns" style="margin:0 0 14px"><button class="btn2" data-act="csv">⬇ Export CSV</button></div>
-<div class="card"><h2>🏭 Machine-wise summary</h2>${m.length?`<div class="tw"><table><tr><th>Machine</th><th>Records</th><th>Photos</th><th>Last date</th><th></th></tr>${m.map(x=>{const rs=rows.filter(r=>r.machine===x);return `<tr><td><b>${esc(x)}</b></td><td>${rs.length}</td><td>${rs.filter(isImg).length}</td><td>${esc(rs.map(r=>r.date||"").sort().pop())}</td><td><button class="dl" data-act="delm" data-m="${esc(x)}" title="Delete all records of this machine">🗑</button></td></tr>`}).join("")}</table></div>`:'<div class="empty">No records yet.</div>'}</div>
-<div class="card"><h2>🕑 Recent uploads</h2>${rec.map(r=>`<div class="row"><div class="th">${cat1(r.cat)[1]}</div><div class="info"><div class="t">${esc(r.title)}</div><div class="m"><span class="chip">${esc(r.machine||"—")}</span>${esc(r.date||"")} · ${esc(r.name||"")}</div></div></div>`).join("")||'<div class="empty">Nothing uploaded yet.</div>'}</div>`;
+  const m=ms(),rec=rows.slice(0,6),ex=rows.filter(r=>r.validTill&&daysLeft(r)<=14).sort((a,b)=>a.validTill.localeCompare(b.validTill)).slice(0,10);
+  $("dash").innerHTML=`<div class="btns" style="margin:0 0 14px"><button class="btn2" data-act="csv">Export CSV</button></div>
+<div class="card"><h2>Machine-wise summary</h2>${m.length?`<div class="tw"><table><tr><th>Machine</th><th>Records</th><th>Photos</th><th>Last date</th><th></th></tr>${m.map(x=>{const rs=rows.filter(r=>r.machine===x);return `<tr><td><b>${esc(x)}</b></td><td>${rs.length}</td><td>${rs.filter(isImg).length}</td><td>${esc(rs.map(r=>r.date||"").sort().pop())}</td><td><button class="lnk" data-act="delm" data-m="${esc(x)}">Delete all</button></td></tr>`}).join("")}</table></div>`:'<div class="empty">No records yet.</div>'}</div>
+<div class="card"><h2>Expiring soon / expired</h2>${ex.map(r=>`<div class="row"><div class="info"><div class="t">${esc(r.title)}</div><div class="m"><span class="chip">${esc(r.machine||"—")}</span>${expiry(r)} valid until ${esc(r.validTill)}</div></div></div>`).join("")||'<div class="empty">Nothing expiring in the next 14 days.</div>'}</div>
+<div class="card"><h2>Recent uploads</h2>${rec.map(r=>`<div class="row"><div class="th">${ftype(r)}</div><div class="info"><div class="t">${esc(r.title)}</div><div class="m"><span class="chip">${esc(r.machine||"—")}</span>${esc(r.date||"")} · ${esc(r.name||"")}</div></div></div>`).join("")||'<div class="empty">Nothing uploaded yet.</div>'}</div>`;
 }
 function csv(){
   const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
@@ -216,7 +230,7 @@ function csv(){
 }
 function save(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 
-/* ============================ FILE STORAGE (Firestore chunks) ============================ */
+// FILE STORAGE (Firestore chunks)
 const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(",")[1]);r.onerror=rej;r.readAsDataURL(blob)});
 const bytes=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
 async function getBlob(r){
@@ -230,7 +244,7 @@ async function resize(f,max,q,asUrl){
     const b=await new Promise(r=>c.toBlob(r,"image/jpeg",q));return b&&b.size<f.size?b:f}catch(e){return asUrl?"":f}
 }
 
-/* ============================ UPLOAD ============================ */
+// UPLOAD
 function addFiles(l){for(const f of l)queue.push(f);preview()}
 function preview(){$("pv").innerHTML="";queue.forEach((f,i)=>{const d=document.createElement("div");if(f.type.startsWith("image/")){const im=document.createElement("img");im.src=URL.createObjectURL(f);d.appendChild(im)}else d.textContent=f.name.slice(0,18);const x=document.createElement("button");x.textContent="×";x.onclick=()=>{queue.splice(i,1);preview()};d.appendChild(x);$("pv").appendChild(d)})}
 $("bfile").onclick=()=>$("ifile").click();
@@ -246,21 +260,21 @@ $("go").onclick=async()=>{
       const img=f.type.startsWith("image/"),blob=img?await resize(f,1600,.82):f;
       if(blob.size>MAX)throw new Error(f.name+" is larger than 8 MB.");
       const fid=crypto.randomUUID(),n=Math.max(1,Math.ceil(blob.size/CH));
-      for(let k=0;k<n;k++)await setDoc(doc(db,"chunks",fid+"_"+k),{fid:fid,n:k,d:await b64(blob.slice(k*CH,(k+1)*CH))});
+      for(let k=0;k<n;k++){m.textContent=`Uploading ${i+1}/${queue.length}: ${f.name.slice(0,24)} — ${Math.round(k/n*100)}%`;await setDoc(doc(db,"chunks",fid+"_"+k),{fid:fid,n:k,d:await b64(blob.slice(k*CH,(k+1)*CH))})}
       const t=$("ti").value.trim(),sfx=queue.length>1?` (${i+1})`:"",c=$("cat").value;
       await addDoc(collection(db,"records"),{
         title:t?t+sfx:(img?"Photo ":"")+mc+" "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}),
-        cat:c==="other"?(img?"photo":isXl(f.name)||/\.csv$/i.test(f.name)?"excel":"other"):c,
-        machine:mc,date:$("dt").value,remark:$("rm").value.trim(),fileName:f.name,type:blob.type||f.type||"application/octet-stream",size:blob.size,
+        cat:c==="other"?(img?"photo":isXl(f.name)||/\.csv$/i.test(f.name)?"excel":/\.pdf$/i.test(f.name)?"pdf":"other"):c,
+        machine:mc,date:$("dt").value,validTill:$("vt").value||"",remark:$("rm").value.trim(),fileName:f.name,type:blob.type||f.type||"application/octet-stream",size:blob.size,
         fid:fid,chunks:n,thumb:img?await resize(f,110,.6,true):"",uid:me.uid,wwid:me.wwid,name:me.name||me.wwid,createdAt:serverTimestamp()});
       done++;
     }
   }catch(e){err=e.message}
-  m.textContent=err?"Error: "+err+(done?" ("+done+" saved)":""):`✅ ${done} file(s) uploaded.`;
-  if(!err){queue=[];preview();$("ti").value=$("rm").value=""}$("go").disabled=false;
+  m.textContent=err?"Error: "+err+(done?" ("+done+" saved)":""):`${done} file(s) uploaded.`;
+  if(!err){try{localStorage.setItem("lastMachine",mc)}catch(e){}queue=[];preview();$("ti").value=$("rm").value=$("vt").value=""}$("go").disabled=false;
 };
 
-/* ============================ CAMERA ============================ */
+// CAMERA
 async function camOpen(){
   $("cam").hidden=false;$("ccount").textContent=queue.length?queue.length+" photo(s) taken":"";
   try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw 0;if(stream)stream.getTracks().forEach(t=>t.stop());
@@ -271,11 +285,11 @@ function camClose(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=nu
 $("bcam").onclick=camOpen;$("cdone").onclick=camClose;
 $("cflip").onclick=()=>{facing=facing==="environment"?"user":"environment";camOpen()};
 $("cshot").onclick=()=>{const v=$("cv");if(!v.videoWidth)return;const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);
-  c.toBlob(b=>{if(!b)return;addFiles([new File([b],"camera-"+Date.now()+".jpg",{type:"image/jpeg"})]);$("ccount").textContent="✅ "+queue.length+" photo(s) taken"},"image/jpeg",.9)};
+  c.toBlob(b=>{if(!b)return;addFiles([new File([b],"camera-"+Date.now()+".jpg",{type:"image/jpeg"})]);$("ccount").textContent=queue.length+" photo(s) taken"},"image/jpeg",.9)};
 
-/* ============================ VIEWER ============================ */
+// VIEWER
 async function openFile(r,dl){
-  xcur=r;
+  xcur=r;$("xed").hidden=$("xsv").hidden=true;$("xmsg").textContent="";xw=null;
   try{
     if(dl){save(await getBlob(r),r.fileName||r.title);return}
     const t=(r.type||"").toLowerCase();xshow=null;$("xs").innerHTML="";
@@ -286,7 +300,7 @@ async function openFile(r,dl){
       pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js";
       const pdf=await pdfjsLib.getDocument({data:await bl.arrayBuffer()}).promise,n=Math.min(pdf.numPages,15);$("xb").innerHTML="";
       for(let i=1;i<=n;i++){const pg=await pdf.getPage(i),vp=pg.getViewport({scale:1.4}),cv=document.createElement("canvas");cv.width=vp.width;cv.height=vp.height;cv.style.cssText="width:100%;height:auto;border:1px solid var(--bd);margin-bottom:8px";$("xb").appendChild(cv);await pg.render({canvasContext:cv.getContext("2d"),viewport:vp}).promise}
-    }else if(isXl(r.fileName)){
+    }else if(/\.xlsx$/i.test(r.fileName||"")&&window.ExcelJS){await xlsxView(r,bl)}else if(isXl(r.fileName)){
       const wb=XLSX.read(new Uint8Array(await bl.arrayBuffer()),{type:"array"});
       xshow=n=>{const A=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:""}).slice(0,200);
         $("xs").innerHTML=wb.SheetNames.map(s=>`<button class="tab ${s===n?"on":""}" data-sn="${esc(s)}">${esc(s)}</button>`).join("");
@@ -296,20 +310,20 @@ async function openFile(r,dl){
       const A=(await bl.text()).split(/\r?\n/).slice(0,200).map(l=>l.split(","));
       $("xb").innerHTML="<table>"+A.map(rw=>"<tr>"+rw.slice(0,30).map(c=>`<td>${esc(c)}</td>`).join("")+"</tr>").join("")+"</table>";
     }else if(t.startsWith("text/")){const pre=document.createElement("pre");pre.style.whiteSpace="pre-wrap";pre.textContent=(await bl.text()).slice(0,20000);$("xb").innerHTML="";$("xb").appendChild(pre)}
-    else $("xb").innerHTML='<div class="empty">Preview not available. Use ⬇ Download.</div>';
-  }catch(e){if(!$("xm").hidden)$("xb").innerHTML='<div class="empty">'+esc(e.message||"Could not open this file.")+' Use ⬇ Download.</div>';else alert("Could not open: "+e.message)}
+    else $("xb").innerHTML='<div class="empty">Preview not available. Use Download.</div>';
+  }catch(e){if(!$("xm").hidden)$("xb").innerHTML='<div class="empty">'+esc(e.message||"Could not open this file.")+' Use Download.</div>';else alert("Could not open: "+e.message)}
 }
 $("xc").onclick=()=>{$("xm").hidden=true};$("xdl").onclick=()=>xcur&&openFile(xcur,true);$("lb").onclick=()=>{$("lb").hidden=true};
 
-/* ============================ DELETE (admin only – enforced by Firestore rules too) ============================ */
+// DELETE (admin only – enforced by Firestore rules too)
 function askDel(label,fn){if(!isAdmin())return;pend=fn;$("dtx").textContent=label+" will be permanently deleted. Are you sure?";$("dlg").hidden=false}
 $("dno").onclick=()=>{$("dlg").hidden=true;pend=null};
 $("dyes").onclick=async()=>{$("dyes").disabled=true;try{if(pend)await pend()}catch(e){alert("Delete failed: "+e.message)}pend=null;$("dlg").hidden=true;$("dyes").disabled=false};
 async function delRecs(list){for(const r of list){for(let i=0;i<(r.chunks||0);i++)await deleteDoc(doc(db,"chunks",r.fid+"_"+i));await deleteDoc(doc(db,"records",r.id))}}
 
-/* ============================ USERS (admin) ============================ */
+// USERS (admin)
 function ulist(){
-  $("ulist").innerHTML=users.length?`<div class="tw"><table><tr><th>User ID</th><th>Name</th><th>Role</th><th>Status</th><th></th></tr>${users.sort((a,b)=>a.wwid>b.wwid?1:-1).map(u=>`<tr><td><b>${esc(u.wwid)}</b></td><td>${esc(u.name)}</td><td>${esc(u.role)}</td><td>${u.active===false?"Off":"Active"}</td><td>${u.id===me.uid?"(you)":`<button class="dl" data-act="utog" data-id="${u.id}" title="Enable / disable">${u.active===false?"✅":"⏸"}</button><button class="dl" data-act="udel" data-id="${u.id}" title="Remove user">🗑</button>`}</td></tr>`).join("")}</table></div>`:'<div class="empty">No users yet.</div>';
+  $("ulist").innerHTML=users.length?`<div class="tw"><table><tr><th>User ID</th><th>Name</th><th>Role</th><th>Status</th><th></th></tr>${users.sort((a,b)=>a.wwid>b.wwid?1:-1).map(u=>`<tr><td><b>${esc(u.wwid)}</b></td><td>${esc(u.name)}</td><td>${esc(u.role)}</td><td>${u.active===false?"Off":"Active"}</td><td>${u.id===me.uid?"(you)":`<button class="lnk" data-act="utog" data-id="${u.id}">${u.active===false?"Enable":"Disable"}</button><button class="lnk" data-act="udel" data-id="${u.id}">Remove</button>`}</td></tr>`).join("")}</table></div>`:'<div class="empty">No users yet.</div>';
 }
 $("uadd").onclick=async()=>{
   const w=$("uw").value.trim().toUpperCase(),n=$("un").value.trim(),p=$("up2").value,m=$("um");
@@ -321,21 +335,21 @@ $("uadd").onclick=async()=>{
     const c=await createUserWithEmailAndPassword(getAuth(sec),mail(w),p);
     await setDoc(doc(db,"users",c.user.uid),{wwid:w,name:n,role:$("ur").value,active:true});
     for(const o of users.filter(x=>x.wwid===w&&x.id!==c.user.uid))await deleteDoc(doc(db,"users",o.id));   // replace an old profile of the same User ID
-    m.textContent="✅ "+w+" created.";$("uw").value=$("un").value=$("up2").value="";
+    m.textContent=w+" created.";$("uw").value=$("un").value=$("up2").value="";
   }catch(e){m.textContent=e.code==="auth/email-already-in-use"?"This User ID already has a login. To reset a password: delete that user in Firebase Console → Authentication, then create it again here.":"Error: "+e.message}
   try{await signOut(getAuth(sec));await deleteApp(sec)}catch(e){}
   $("uadd").disabled=false;
 };
 
-/* ============================ CATEGORIES (admin) ============================ */
-function crender(){$("clist").innerHTML=draftC.map((c,i)=>`<div class="row"><input data-i="${i}" data-f="1" value="${esc(c[1])}" maxlength="4" style="width:64px;text-align:center"><input data-i="${i}" data-f="2" value="${esc(c[2])}" style="flex:1"><button class="dl" data-act="cdel" data-i="${i}" title="Remove">🗑</button></div>`).join("")||'<div class="empty">No categories. Add one below.</div>'}
+// CATEGORIES (admin)
+function crender(){$("clist").innerHTML=draftC.map((c,i)=>`<div class="row"><input data-i="${i}" data-f="2" value="${esc(c[2])}" style="flex:1"><button class="lnk" data-act="cdel" data-i="${i}">Remove</button></div>`).join("")||'<div class="empty">No categories. Add one below.</div>'}
 $("clist").addEventListener("input",e=>{const i=e.target.dataset.i,f=e.target.dataset.f;if(i!=null&&f)draftC[+i][+f]=e.target.value});
-$("cadd").onclick=()=>{const n=$("cnn").value.trim(),ic=$("cni").value.trim()||"📁";if(!n)return;let id=n.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"cat";if(draftC.some(c=>c[0]===id))id+="-"+Math.random().toString(36).slice(2,5);draftC.push([id,ic,n]);$("cnn").value=$("cni").value="";crender()};
-$("csave").onclick=async()=>{const list=draftC.filter(c=>String(c[2]).trim()).map(c=>({id:c[0],icon:String(c[1]).trim()||"📁",name:String(c[2]).trim()}));
+$("cadd").onclick=()=>{const n=$("cnn").value.trim(),ic="";if(!n)return;let id=n.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"cat";if(draftC.some(c=>c[0]===id))id+="-"+Math.random().toString(36).slice(2,5);draftC.push([id,ic,n]);$("cnn").value=$("cni").value="";crender()};
+$("csave").onclick=async()=>{const list=draftC.filter(c=>String(c[2]).trim()).map(c=>({id:c[0],icon:String(c[1]||""),name:String(c[2]).trim()}));
   if(!list.length){$("cm").textContent="Keep at least one category.";return}
-  try{await setDoc(doc(db,"config","cats"),{list:list});$("cm").textContent="✅ Categories saved."}catch(e){$("cm").textContent="Error: "+e.message}};
+  try{await setDoc(doc(db,"config","cats"),{list:list});$("cm").textContent="Categories saved."}catch(e){$("cm").textContent="Error: "+e.message}};
 
-/* ============================ CHANGE PASSWORD ============================ */
+// CHANGE PASSWORD
 $("cp").onclick=()=>{["po","pn","pc"].forEach(i=>$(i).value="");$("pm").textContent="";$("pwd").hidden=false};
 $("pcancel").onclick=()=>{$("pwd").hidden=true};
 $("psave").onclick=async()=>{
@@ -344,18 +358,79 @@ $("psave").onclick=async()=>{
   if(n!==c){m.textContent="Passwords do not match.";return}
   if(n===o){m.textContent="New password must differ from the current one.";return}
   $("psave").disabled=true;
-  try{await reauthenticateWithCredential(auth.currentUser,EmailAuthProvider.credential(mail(me.wwid),o));await updatePassword(auth.currentUser,n);m.textContent="✅ Password changed.";setTimeout(()=>{$("pwd").hidden=true},1400)}
-  catch(e){m.textContent=(e.code||"").includes("credential")||(e.code||"").includes("password")?"❌ Current password is incorrect.":"Error: "+e.message}
+  try{await reauthenticateWithCredential(auth.currentUser,EmailAuthProvider.credential(mail(me.wwid),o));await updatePassword(auth.currentUser,n);m.textContent="Password changed.";setTimeout(()=>{$("pwd").hidden=true},1400)}
+  catch(e){m.textContent=(e.code||"").includes("credential")||(e.code||"").includes("password")?"Current password is incorrect.":"Error: "+e.message}
   $("psave").disabled=false;
 };
 
-/* ============================ CLICK ROUTER ============================ */
+// EXCEL EDITOR (.xlsx: open → change → Save)
+let xw=null;
+const XLSX_MIME="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+async function xlsxView(r,bl){
+  const wb=new ExcelJS.Workbook();await wb.xlsx.load(await bl.arrayBuffer());
+  xw={wb:wb,id:r.id,fid:r.fid,r:r,edits:{},editing:false,sheet:wb.worksheets[0].name};
+  xshow=n=>{xw.sheet=n;xrender()};
+  $("xed").hidden=$("xsv").hidden=false;$("xed").textContent="Edit";$("xsv").disabled=true;xrender();
+}
+function cellInfo(c){
+  const v=c.value;
+  if(c.isMerged&&c.master&&c.master.address!==c.address)return{t:"",ro:true};
+  if(v==null)return{t:"",ro:false};
+  if(v instanceof Date)return{t:v.toISOString().slice(0,10),ro:false};
+  if(typeof v==="object"){if("result" in v)return{t:v.result==null?"":String(v.result),ro:true};if(v.richText)return{t:v.richText.map(x=>x.text).join(""),ro:true};if(v.text)return{t:String(v.text),ro:true};return{t:"",ro:true}}
+  return{t:String(v),ro:false};
+}
+function xrender(){
+  const ws=xw.wb.getWorksheet(xw.sheet),R=Math.min(ws.rowCount,200),C=Math.min(ws.columnCount,30);
+  $("xs").innerHTML=xw.wb.worksheets.map(s=>`<button class="tab ${s.name===xw.sheet?"on":""}" data-sn="${esc(s.name)}">${esc(s.name)}</button>`).join("");
+  let h="<table><tr><th></th>";for(let j=1;j<=C;j++)h+="<th>"+ws.getColumn(j).letter+"</th>";h+="</tr>";
+  for(let i=1;i<=R;i++){h+="<tr><th>"+i+"</th>";for(let j=1;j<=C;j++){
+    const c=ws.getCell(i,j),k=xw.sheet+"|"+i+"|"+j,inf=cellInfo(c),ed=xw.edits[k],txt=ed?ed.t:inf.t,can=xw.editing&&!inf.ro;
+    h+=`<td class="${inf.ro?"ro":""}" ${can?`contenteditable="true"`:""} data-s="${esc(xw.sheet)}" data-r="${i}" data-c="${j}">${esc(txt)}</td>`}h+="</tr>"}
+  $("xb").innerHTML=h+"</table>"+(ws.rowCount>R||ws.columnCount>C?'<div class="m">Only the first 200 rows and 30 columns are shown. Everything else in the file is kept unchanged.</div>':"");
+  $("xsv").disabled=!Object.keys(xw.edits).length;
+}
+$("xb").addEventListener("input",e=>{const td=e.target.closest("td[data-r]");if(!td||!xw)return;xw.edits[td.dataset.s+"|"+td.dataset.r+"|"+td.dataset.c]={s:td.dataset.s,r:+td.dataset.r,c:+td.dataset.c,t:td.textContent};$("xsv").disabled=false});
+$("xed").onclick=()=>{if(!xw)return;xw.editing=!xw.editing;$("xed").textContent=xw.editing?"Stop editing":"Edit";$("xmsg").textContent=xw.editing?"Tap a cell to change it. Formula cells are locked. Press Save when done.":"";xrender()};
+$("xsv").onclick=async()=>{
+  const m=$("xmsg"),list=Object.values(xw.edits);if(!list.length){m.textContent="No changes to save.";return}
+  const cur=rows.find(x=>x.id===xw.id);if(cur&&cur.fid!==xw.fid){m.textContent="Someone else saved a newer version. Close and open the file again.";return}
+  $("xsv").disabled=true;m.textContent="Saving…";
+  try{
+    for(const x of list){const cell=xw.wb.getWorksheet(x.s).getCell(x.r,x.c),old=cell.value,t=x.t.trim();
+      cell.value=t===""?null:(typeof old==="number"||(old==null&&/^-?\d+(\.\d+)?$/.test(t)))?Number(t):(old instanceof Date&&!isNaN(Date.parse(t)))?new Date(t):x.t}
+    xw.wb.calcProperties={fullCalcOnLoad:true};
+    const blob=new Blob([await xw.wb.xlsx.writeBuffer()],{type:XLSX_MIME});
+    if(blob.size>MAX)throw new Error("File would be larger than 8 MB.");
+    const fid=crypto.randomUUID(),n=Math.max(1,Math.ceil(blob.size/CH));
+    for(let k=0;k<n;k++)await setDoc(doc(db,"chunks",fid+"_"+k),{fid:fid,n:k,d:await b64(blob.slice(k*CH,(k+1)*CH))});
+    await updateDoc(doc(db,"records",xw.id),{fid:fid,chunks:n,size:blob.size,editedBy:me.name||me.wwid,editedAt:serverTimestamp()});
+    if(isAdmin())for(let i=0;i<(xw.r.chunks||0);i++){try{await deleteDoc(doc(db,"chunks",xw.fid+"_"+i))}catch(e){}}
+    xw.fid=fid;xw.r=Object.assign({},xw.r,{fid:fid,chunks:n});xw.edits={};xw.editing=false;$("xed").textContent="Edit";xrender();m.textContent="Saved."
+  }catch(e){m.textContent="Error: "+e.message;$("xsv").disabled=false}
+};
+
+// EDIT + BULK (admin)
+let editId=null,sel=new Set();
+function openEdit(r){editId=r.id;$("et").value=r.title||"";$("emc").value=r.machine||"";$("ec").innerHTML=CATS.map(c=>`<option value="${c[0]}">${c[2]}</option>`).join("");$("ec").value=r.cat;$("ed").value=r.date||"";$("ev").value=r.validTill||"";$("er").value=r.remark||"";$("eme").textContent="";$("em").hidden=false}
+$("ecancel").onclick=()=>{$("em").hidden=true};
+$("esave").onclick=async()=>{const t=$("et").value.trim(),mc=$("emc").value.trim();if(!t||!mc){$("eme").textContent="Title and machine are required.";return}
+  $("esave").disabled=true;
+  try{await updateDoc(doc(db,"records",editId),{title:t,machine:mc,cat:$("ec").value,date:$("ed").value,validTill:$("ev").value||"",remark:$("er").value.trim()});$("em").hidden=true}catch(e){$("eme").textContent="Error: "+e.message}
+  $("esave").disabled=false};
+function updateBulk(){sel=new Set([...sel].filter(id=>rows.some(r=>r.id===id)));$("bulk").hidden=!isAdmin();$("bn").textContent=sel.size;$("bdel").disabled=!sel.size}
+$("list").addEventListener("change",e=>{const c=e.target;if(!c.dataset.id)return;c.checked?sel.add(c.dataset.id):sel.delete(c.dataset.id);updateBulk()});
+$("sall").onchange=e=>{document.querySelectorAll("#list .ck").forEach(c=>{c.checked=e.target.checked;e.target.checked?sel.add(c.dataset.id):sel.delete(c.dataset.id)});updateBulk()};
+$("bdel").onclick=()=>{const L=rows.filter(r=>sel.has(r.id));askDel(L.length+" selected records",async()=>{await delRecs(L);sel.clear();$("sall").checked=false;updateBulk()})};
+
+// CLICK ROUTER
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-act],.tab");if(!b)return;
   if(b.classList.contains("tab")){if(b.dataset.sn&&xshow){xshow(b.dataset.sn)}else if(b.dataset.k){filter=b.dataset.k;draw()}return}
   const a=b.dataset.act,r=rows.find(x=>x.id===b.dataset.id);
   if(a==="open"&&r)openFile(r,false);
   if(a==="dl"&&r)openFile(r,true);
+  if(a==="edit"&&r)openEdit(r);
   if(a==="del"&&r)askDel("This record (with its file)",()=>delRecs([r]));
   if(a==="delm"){const m=b.dataset.m;askDel("All records of machine "+m,()=>delRecs(rows.filter(x=>x.machine===m)))}
   if(a==="csv")csv();
