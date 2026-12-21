@@ -1,0 +1,388 @@
+// SmartSheet: spreadsheet workspace for Maintenance Vault.
+// All Firebase handles are passed in from index.html (no second Firebase init).
+
+/* ---------- helpers ---------- */
+export const C2L=n=>{let s="";while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s};
+export const L2C=s=>[...s.toUpperCase()].reduce((a,ch)=>a*26+ch.charCodeAt(0)-64,0);
+class XErr{constructor(c){this.err=c}}
+const isErr=v=>v instanceof XErr;
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- formula engine ---------- */
+const TOK=[["num",/^\d+(\.\d+)?(e[+-]?\d+)?/i],["str",/^"(?:[^"]|"")*"/],["err",/^#[A-Z0-9\/]+[!?]?/],
+ ["ref",/^(?:(?:'[^']+'|[A-Za-z_][\w.]*)!)?\$?[A-Za-z]{1,3}\$?\d+(?::\$?[A-Za-z]{1,3}\$?\d+)?(?![\w(])/],
+ ["id",/^[A-Za-z_][\w.]*/],["op",/^(<=|>=|<>|[-+*\/^&%=<>(),])/]];
+function tok(src){const out=[];let s=src;while(s.length){const sp=(s.match(/^\s*/)||[""])[0];s=s.slice(sp.length);if(!s.length)break;
+  let hit=false;for(const [t,re] of TOK){const m=s.match(re);if(m){out.push({t,v:m[0],sp});s=s.slice(m[0].length);hit=true;break}}
+  if(!hit)throw new XErr("#ERROR!")}return out}
+function parseRef(v){const m=v.match(/^(?:('[^']+'|[^!]+)!)?(.+)$/),sh=m[1]?m[1].replace(/^'|'$/g,""):null,parts=m[2].split(":").map(p=>{const q=p.match(/^\$?([A-Za-z]+)\$?(\d+)$/);return[+q[2],L2C(q[1])]});
+  const a=parts[0],b=parts[1]||parts[0];return{sh,r1:Math.min(a[0],b[0]),c1:Math.min(a[1],b[1]),r2:Math.max(a[0],b[0]),c2:Math.max(a[1],b[1]),one:parts.length===1}}
+const PREC={"=":1,"<>":1,"<":1,">":1,"<=":1,">=":1,"&":2,"+":3,"-":3,"*":4,"/":4,"^":5};
+function parse(src){const T=tok(src);let p=0;const peek=()=>T[p],isOp=v=>T[p]&&T[p].t==="op"&&T[p].v===v;
+  function prim(){const t=T[p++];if(!t)throw new XErr("#ERROR!");
+    if(t.t==="num")return{n:"num",v:parseFloat(t.v)};
+    if(t.t==="str")return{n:"str",v:t.v.slice(1,-1).replace(/""/g,'"')};
+    if(t.t==="err")throw new XErr(t.v);
+    if(t.t==="ref")return Object.assign({n:"ref"},parseRef(t.v));
+    if(t.t==="id"){if(isOp("(")){p++;const a=[];if(!isOp(")")){do{a.push(expr(0))}while(isOp(",")&&++p)}if(!isOp(")"))throw new XErr("#ERROR!");p++;return{n:"call",f:t.v.toUpperCase(),a}}
+      const u=t.v.toUpperCase();if(u==="TRUE"||u==="FALSE")return{n:"bool",v:u==="TRUE"};throw new XErr("#NAME?")}
+    if(t.v==="("){const e=expr(0);if(!isOp(")"))throw new XErr("#ERROR!");p++;return e}
+    if(t.v==="-")return{n:"neg",e:expr(5)};if(t.v==="+")return expr(5);throw new XErr("#ERROR!")}
+  function expr(min){let l=prim();for(;;){while(isOp("%")){p++;l={n:"pct",e:l}}const t=peek();if(!t||t.t!=="op"||!(t.v in PREC)||PREC[t.v]<=min)break;p++;
+      l={n:"bin",o:t.v,l,r:expr(t.v==="^"?PREC[t.v]-1:PREC[t.v])}}return l}
+  const e=expr(0);if(p!==T.length)throw new XErr("#ERROR!");return e}
+const toNum=v=>{if(isErr(v))throw v;if(v==null||v==="")return 0;if(typeof v==="boolean")return v?1:0;if(typeof v==="number")return v;const n=Number(String(v).trim().replace(/,/g,""));if(isNaN(n))throw new XErr("#VALUE!");return n};
+const toStr=v=>{if(isErr(v))throw v;return v==null?"":typeof v==="boolean"?(v?"TRUE":"FALSE"):String(v)};
+const toBool=v=>{if(isErr(v))throw v;if(typeof v==="boolean")return v;if(typeof v==="number")return v!==0;if(v==null)return false;const u=String(v).toUpperCase();return u==="TRUE"?true:u==="FALSE"?false:u!==""};
+const cmp=(a,b,o)=>{if(isErr(a))throw a;if(isErr(b))throw b;let x=a,y=b;if(typeof x==="string"||typeof y==="string"){x=toStr(x).toLowerCase();y=toStr(y).toLowerCase()}else{x=toNum(x);y=toNum(y)}
+  return o==="="?x===y:o==="<>"?x!==y:o==="<"?x<y:o===">"?x>y:o==="<="?x<=y:x>=y};
+export function makeCalc(model){
+  const memo=new Map(),stack=new Set(),asts=new Map();
+  const sheetOf=n=>n?model.sheets.find(s=>s.name.toLowerCase()===n.toLowerCase()):null;
+  const ast=f=>{if(!asts.has(f))asts.set(f,parse(f));return asts.get(f)};
+  function get(sh,r,c){const cl=sh.cells[r+","+c];if(!cl)return null;if(cl.f==null)return cl.v==null?null:cl.v;
+    const k=sh.name+"!"+r+","+c;if(memo.has(k))return memo.get(k);if(stack.has(k))return new XErr("#CIRC!");
+    stack.add(k);let v;try{v=ev(ast(cl.f),sh)}catch(e){v=e instanceof XErr?e:new XErr("#ERROR!")}stack.delete(k);memo.set(k,v);return v}
+  const scalar=x=>{if(x&&x.rng){throw new XErr("#VALUE!")}if(isErr(x))throw x;return x};
+  function ev(n,sh){switch(n.n){
+    case"num":case"str":case"bool":return n.v;
+    case"ref":{const t=n.sh?sheetOf(n.sh):sh;if(!t)throw new XErr("#REF!");if(n.one)return get(t,n.r1,n.c1);const a=[];for(let r=n.r1;r<=n.r2;r++)for(let c=n.c1;c<=n.c2;c++)a.push(get(t,r,c));return{rng:a}}
+    case"neg":return -toNum(scalar(ev(n.e,sh)));
+    case"pct":return toNum(scalar(ev(n.e,sh)))/100;
+    case"bin":{const a=scalar(ev(n.l,sh)),b=scalar(ev(n.r,sh)),o=n.o;
+      if(o==="&")return toStr(a)+toStr(b);if(PREC[o]===1)return cmp(a,b,o);
+      const x=toNum(a),y=toNum(b);if(o==="+")return x+y;if(o==="-")return x-y;if(o==="*")return x*y;if(o==="/"){if(y===0)throw new XErr("#DIV/0!");return x/y}return Math.pow(x,y)}
+    case"call":return call(n,sh)}throw new XErr("#ERROR!")}
+  function call(n,sh){const F=n.f;
+    if(F==="IF"){const c=toBool(scalar(ev(n.a[0],sh)));return c?(n.a[1]?scalar(ev(n.a[1],sh)):true):(n.a[2]?scalar(ev(n.a[2],sh)):false)}
+    const nums=[],all=[];let cnt=0,cntA=0;
+    for(const a of n.a){const v=ev(a,sh);if(v&&v.rng){for(const x of v.rng){if(isErr(x))throw x;if(typeof x==="number")nums.push(x);if(x!=null&&x!=="")cntA++}}
+      else{if(isErr(v))throw v;if(F==="COUNT"){if(typeof v==="number")nums.push(v)}else if(F==="COUNTA"){if(v!=null&&v!=="")cntA++}else all.push(v);if(F!=="COUNT"&&F!=="COUNTA"&&F!=="ROUND"&&F!=="ABS")nums.push(toNum(v))}}
+    switch(F){case"SUM":return nums.reduce((s,x)=>s+x,0);
+      case"AVERAGE":if(!nums.length)throw new XErr("#DIV/0!");return nums.reduce((s,x)=>s+x,0)/nums.length;
+      case"COUNT":return nums.length;case"COUNTA":return cntA;
+      case"MIN":return nums.length?Math.min(...nums):0;case"MAX":return nums.length?Math.max(...nums):0;
+      case"ABS":return Math.abs(toNum(scalar(ev(n.a[0],sh))));
+      case"ROUND":{const x=toNum(scalar(ev(n.a[0],sh))),d=n.a[1]?toNum(scalar(ev(n.a[1],sh))):0,m=Math.pow(10,d);return Math.round(x*m)/m}}
+    throw new XErr("#NAME?")}
+  return{get,eval:(f,sh)=>{try{const v=ev(ast(f),sh);return v&&v.rng?new XErr("#VALUE!"):v}catch(e){return e instanceof XErr?e:new XErr("#ERROR!")}}}}
+
+// Rewrite cell references in a formula after rows/columns are inserted or deleted.
+export function shiftFormula(f,ownName,target,axis,at,n,del){
+  let toks;try{toks=tok(f)}catch(e){return f}
+  const map=(i,isEnd)=>del?(i<at?i:i>=at+n?i-n:(isEnd?at-1:at)):(i>=at?i+n:i);
+  return toks.map(t=>{if(t.t!=="ref")return t.sp+t.v;
+    const m=t.v.match(/^(?:('[^']+'|[^!]+)!)?(.+)$/),shn=m[1]?m[1].replace(/^'|'$/g,""):ownName;
+    if(shn.toLowerCase()!==target.toLowerCase())return t.sp+t.v;
+    const parts=m[2].split(":").map(p=>p.match(/^(\$?)([A-Za-z]+)(\$?)(\d+)$/));
+    const out=parts.map((q,k)=>{let r=+q[4],c=L2C(q[2]);const isEnd=parts.length>1&&k===1;
+      if(axis==="r"){if(del&&parts.length===1&&r>=at&&r<at+n)return null;r=map(r,isEnd)}else{if(del&&parts.length===1&&c>=at&&c<at+n)return null;c=map(c,isEnd)}
+      return{r,c,q}});
+    if(out.some(o=>o===null)||out.some(o=>o.r<1||o.c<1)||(out.length>1&&(out[0].r>out[1].r||out[0].c>out[1].c)))return t.sp+"#REF!";
+    return t.sp+(m[1]?m[1]+"!":"")+out.map(o=>o.q[1]+C2L(o.c)+o.q[3]+o.r).join(":")}).join("")}
+
+/* ---------- number formatting ---------- */
+export function fmt(v,nf){
+  if(v==null)return "";if(isErr(v))return v.err;if(typeof v==="boolean")return v?"TRUE":"FALSE";if(typeof v==="string")return v;
+  nf=nf||"General";const plain=nf.replace(/"[^"]*"/g,"").replace(/\[[^\]]*\]/g,"");
+  if(nf!=="General"&&/[dmy]/i.test(plain)&&!/[0#]/.test(plain)){const d=new Date(Date.UTC(1899,11,30)+Math.round(v*86400000)),p=n=>String(n).padStart(2,"0");
+    return p(d.getUTCDate())+"-"+p(d.getUTCMonth()+1)+"-"+d.getUTCFullYear()+(/h/i.test(plain)?" "+p(d.getUTCHours())+":"+p(d.getUTCMinutes()):"")}
+  if(nf==="General")return String(+v.toFixed(10));
+  const first=nf.split(";")[0],pre=(first.match(/^(?:"[^"]*"|[^0#.,%])*/)||[""])[0].replace(/"/g,""),pct=first.includes("%"),x=pct?v*100:v,dm=first.match(/\.([0#]+)/);
+  const dec=dm?dm[1].length:(first==="General"||!/[0#]/.test(first)?null:0);
+  if(dec==null)return pre+String(+x.toFixed(10))+(pct?"%":"");
+  let s=Math.abs(x).toFixed(dec);if(/#,##0|,0/.test(first)){const q=s.split(".");s=q[0].replace(/\B(?=(\d{3})+(?!\d))/g,",")+(q[1]?"."+q[1]:"")}
+  return (x<0?"-":"")+pre+s+(pct?"%":"")}
+
+/* ---------- model + import / export ---------- */
+export const blankSheet=name=>({name,cells:{},colW:{},rowH:{},merges:[]});
+export const blankModel=()=>({v:1,sheets:[blankSheet("Sheet1")]});
+const TH={0:"FFFFFF",1:"000000",2:"E7E6E6",3:"44546A",4:"4472C4",5:"ED7D31",6:"A5A5A5",7:"FFC000",8:"5B9BD5",9:"70AD47"};
+function argb(c){if(!c)return null;if(c.argb)return "#"+String(c.argb).slice(-6);
+  if(c.theme!=null){const h=TH[c.theme]||"000000",tn=c.tint||0,f=v=>Math.round(tn>0?v+(255-v)*tn:v*(1+tn));return "#"+[0,2,4].map(i=>f(parseInt(h.substr(i,2),16)).toString(16).padStart(2,"0")).join("")}return null}
+const isDate=v=>Object.prototype.toString.call(v)==="[object Date]";
+const serial=d=>(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),d.getUTCHours(),d.getUTCMinutes(),d.getUTCSeconds())-Date.UTC(1899,11,30))/86400000;
+const autoVal=s=>{if(s==="")return{v:null};if(s[0]==="="&&s.length>1)return{v:null,f:s.slice(1)};if(/^[-+]?\d+(\.\d+)?$/.test(s))return{v:Number(s)};if(/^(true|false)$/i.test(s))return{v:s.toLowerCase()==="true"};return{v:s}};
+export function fromGrid(name,rows){const sh=blankSheet(name);rows.forEach((row,i)=>row.forEach((x,j)=>{if(x==null||x==="")return;const cl=typeof x==="string"?autoVal(x):{v:x};if(cl.v==null&&cl.f==null)return;sh.cells[(i+1)+","+(j+1)]=cl}));return sh}
+function csvRows(t){const rows=[];let r=[],f="",q=false;for(let i=0;i<t.length;i++){const ch=t[i];
+  if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}
+  else if(ch==='"')q=true;else if(ch===","){r.push(f);f=""}else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&t[i+1]==="\n")i++;r.push(f);rows.push(r);r=[];f=""}else f+=ch}
+  if(f!==""||r.length){r.push(f);rows.push(r)}return rows}
+export const fromCsv=(text,name)=>({v:1,sheets:[fromGrid(name||"Sheet1",csvRows(text.replace(/^\uFEFF/,"")))]});
+export function fromXls(XLSX,buf){const wb=XLSX.read(new Uint8Array(buf),{type:"array"});
+  return{v:1,sheets:wb.SheetNames.map(n=>fromGrid(n.slice(0,31),XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null})))}}
+function stOf(cell){const f=cell.font||{},fl=cell.fill,al=cell.alignment||{},s={};
+  if(f.bold)s.b=1;if(f.italic)s.i=1;if(f.underline)s.u=1;if(f.size&&f.size!==11)s.fs=f.size;const fc=argb(f.color);if(fc&&fc!=="#000000")s.c=fc;
+  if(fl&&fl.type==="pattern"&&fl.pattern==="solid"){const bg=argb(fl.fgColor);if(bg)s.bg=bg}
+  if(al.horizontal)s.al=al.horizontal;if(al.wrapText)s.wr=1;if(cell.numFmt&&cell.numFmt!=="General")s.nf=cell.numFmt;
+  const b=cell.border;if(b){const o={};for(const k of["top","bottom","left","right"])if(b[k]&&b[k].style)o[k[0]]=[b[k].style,argb(b[k].color)||"#000000"];if(Object.keys(o).length)s.bd=o}
+  return Object.keys(s).length?s:undefined}
+export async function fromXlsx(ExcelJS,buf){
+  const wb=new ExcelJS.Workbook();await wb.xlsx.load(buf);const model={v:1,sheets:[]};
+  wb.worksheets.forEach(ws=>{const sh=blankSheet(ws.name);sh.merges=(ws.model.merges||[]).map(String);
+    for(let j=1;j<=Math.min(ws.columnCount,200);j++){const w=ws.getColumn(j).width;if(w)sh.colW[j]=Math.round(w*7+5)}
+    ws.eachRow({includeEmpty:false},(row,i)=>{if(row.height)sh.rowH[i]=Math.round(row.height*1.333);
+      row.eachCell({includeEmpty:false},(cell,j)=>{let v=cell.value,f,cl={};
+        if(isDate(v)){cl.v=serial(v);}
+        else if(v&&typeof v==="object"){if("formula" in v||"sharedFormula" in v){f=v.formula||(cell.formula);cl.v=v.result==null?null:(isDate(v.result)?serial(v.result):v.result);if(f)cl.f=f}
+          else if(v.richText)cl.v=v.richText.map(x=>x.text).join("");else if(v.text)cl.v=String(v.text);else if(v.error)cl.v=String(v.error);else return}
+        else cl.v=v;
+        const s=stOf(cell);if(s)cl.s=s;if(isDate(cell.value)&&!(s&&s.nf)){cl.s=Object.assign(cl.s||{},{nf:"dd-mm-yyyy"})}
+        if(cl.v==null&&cl.f==null&&!cl.s)return;sh.cells[i+","+j]=cl})});
+    model.sheets.push(sh)});
+  if(!model.sheets.length)model.sheets.push(blankSheet("Sheet1"));return model}
+function applySt(cell,s){if(!s)return;const f={};if(s.b)f.bold=true;if(s.i)f.italic=true;if(s.u)f.underline=true;if(s.fs)f.size=s.fs;if(s.c)f.color={argb:"FF"+s.c.slice(1)};
+  if(Object.keys(f).length)cell.font=f;if(s.bg)cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF"+s.bg.slice(1)}};
+  if(s.al||s.wr)cell.alignment={horizontal:s.al,wrapText:!!s.wr};if(s.nf)cell.numFmt=s.nf;
+  if(s.bd){const b={},N={t:"top",b:"bottom",l:"left",r:"right"};for(const k in s.bd)b[N[k]]={style:s.bd[k][0],color:{argb:"FF"+s.bd[k][1].slice(1)}};cell.border=b}}
+export async function toXlsx(ExcelJS,model){
+  const wb=new ExcelJS.Workbook(),calc=makeCalc(model);
+  model.sheets.forEach(sh=>{const ws=wb.addWorksheet(sh.name.slice(0,31));
+    for(const j in sh.colW)ws.getColumn(+j).width=Math.max(1,(sh.colW[j]-5)/7);
+    for(const i in sh.rowH)ws.getRow(+i).height=sh.rowH[i]/1.333;
+    for(const k in sh.cells){const [r,c]=k.split(",").map(Number),cl=sh.cells[k],cell=ws.getCell(r,c),val=calc.get(sh,r,c);
+      const dateLike=cl.s&&cl.s.nf&&/[dmy]/i.test(cl.s.nf.replace(/"[^"]*"/g,""))&&!/[0#]/.test(cl.s.nf);
+      if(cl.f!=null)cell.value={formula:cl.f,result:isErr(val)?{error:val.err}:val};
+      else if(dateLike&&typeof cl.v==="number")cell.value=new Date(Date.UTC(1899,11,30)+Math.round(cl.v*86400000));else cell.value=cl.v;
+      applySt(cell,cl.s)}
+    (sh.merges||[]).forEach(m=>{try{ws.mergeCells(m)}catch(e){}})});
+  return wb.xlsx.writeBuffer()}
+export function toCsv(model,si){const sh=model.sheets[si],calc=makeCalc(model);let mr=0,mc=0;
+  for(const k in sh.cells){const [r,c]=k.split(",").map(Number);if(r>mr)mr=r;if(c>mc)mc=c}
+  const q=s=>/[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s,out=[];
+  for(let r=1;r<=mr;r++){const row=[];for(let c=1;c<=mc;c++){const cl=sh.cells[r+","+c];row.push(cl?q(fmt(calc.get(sh,r,c),cl.s&&cl.s.nf)):"")}out.push(row.join(","))}
+  return out.join("\r\n")}
+
+/* ---------- Firestore storage (meta doc + chunked JSON parts) ---------- */
+const CH=300000;
+function store(ctx){const {db,fb}=ctx,col=()=>fb.collection(db,"spreadsheets");
+  const part=(id,n)=>fb.doc(db,"spreadsheets",id,"parts",String(n));
+  return{
+    async create(id,name,model){await fb.setDoc(fb.doc(db,"spreadsheets",id),{owner:ctx.uid,ownerName:ctx.ownerName,name,sheets:model.sheets.length,parts:0,size:0,createdAt:fb.serverTimestamp(),updatedAt:fb.serverTimestamp()});await this.save(id,model,0)},
+    async save(id,model,oldParts){const json=JSON.stringify(model),n=Math.max(1,Math.ceil(json.length/CH));
+      if(json.length>CH*12)throw new Error("Spreadsheet is too large to save (limit about 3.5 million characters).");
+      for(let k=0;k<n;k++)await fb.setDoc(part(id,k),{n:k,d:json.slice(k*CH,(k+1)*CH)});
+      await fb.updateDoc(fb.doc(db,"spreadsheets",id),{parts:n,size:json.length,sheets:model.sheets.length,updatedAt:fb.serverTimestamp()});
+      for(let k=n;k<(oldParts||0);k++){try{await fb.deleteDoc(part(id,k))}catch(e){}}return n},
+    async load(meta){const ps=await Promise.all(Array.from({length:meta.parts||0},(_,k)=>fb.getDoc(part(meta.id,k))));return JSON.parse(ps.map(p=>p.data().d).join(""))},
+    async rename(id,name){await fb.updateDoc(fb.doc(db,"spreadsheets",id),{name})},
+    async remove(meta){for(let k=0;k<(meta.parts||0);k++){try{await fb.deleteDoc(part(meta.id,k))}catch(e){}}await fb.deleteDoc(fb.doc(db,"spreadsheets",meta.id))},
+    watch(cb,err){const q=ctx.isAdmin?col():fb.query(col(),fb.where("owner","==",ctx.uid));return fb.onSnapshot(q,s=>cb(s.docs.map(d=>({id:d.id,...d.data()}))),err)}}}
+
+/* ---------- styles ---------- */
+const CSS=`.ss-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.ss-bar input[type=search]{max-width:260px}
+.ss-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-bottom:14px}
+.ss-card{background:#fff;border:1px solid var(--bd);border-top:3px solid var(--red);border-radius:3px;padding:10px 12px;cursor:pointer}.ss-card b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ss-card span{font-size:12px;color:var(--mut)}
+.ss-edit{background:#fff;border:1px solid var(--bd);border-radius:3px;display:flex;flex-direction:column;height:calc(100vh - 150px);min-height:420px}
+.ss-top{display:flex;gap:8px;align-items:center;padding:8px 10px;background:var(--black);color:#fff;flex-wrap:wrap}.ss-top input{background:#2a2d33;border:1px solid #444;color:#fff;max-width:280px;font-weight:600}
+.ss-top .btn2{padding:5px 10px;font-size:13px}.ss-st{font-size:12px;color:#aeb4bf;margin-left:auto}
+.ss-tb{display:flex;gap:4px;flex-wrap:wrap;align-items:center;padding:6px 8px;background:#f1f3f4;border-bottom:1px solid var(--bd)}
+.ss-tb button,.ss-tb select{padding:4px 8px;border:1px solid transparent;background:none;border-radius:3px;font:inherit;font-size:13px;cursor:pointer;width:auto;color:#1a1c20}.ss-tb button:hover{background:#e0e3e6}.ss-tb button.on{background:#d8dce1}
+.ss-tb input[type=color]{width:26px;height:24px;padding:0;border:1px solid #c3c9d3;cursor:pointer}.ss-sep{width:1px;height:20px;background:#c9ced6;margin:0 3px}
+.ss-fx{display:flex;align-items:center;border-bottom:1px solid var(--bd)}.ss-addr{width:70px;text-align:center;font-size:12px;color:var(--mut);border-right:1px solid var(--bd);padding:5px 0}.ss-fxl{padding:0 8px;color:var(--mut);font-style:italic}
+.ss-fx input{border:0;border-radius:0;padding:5px 6px;outline:0}
+.ss-find{display:flex;gap:6px;padding:6px 8px;background:#fffbe6;border-bottom:1px solid var(--bd);flex-wrap:wrap}.ss-find input{width:160px;padding:4px 6px}.ss-find button{padding:4px 10px}
+.ss-gw{flex:1;display:grid;grid-template:24px 1fr / 46px 1fr;min-height:0}
+.ss-corner{background:#f1f3f4;border-right:1px solid #c9ced6;border-bottom:1px solid #c9ced6}
+.ss-ch,.ss-rh{overflow:hidden;background:#f1f3f4;position:relative}.ss-ch{border-bottom:1px solid #c9ced6}.ss-rh{border-right:1px solid #c9ced6}
+.ss-ch>div,.ss-rh>div{position:relative}.ss-hl{position:absolute;display:flex;align-items:center;justify-content:center;font-size:12px;color:#555;border-right:1px solid #d5d9df;border-bottom:1px solid #d5d9df;box-sizing:border-box;user-select:none;cursor:pointer}
+.ss-hl.on{background:#d8dce1;color:#000;font-weight:700}.ss-main{overflow:auto;position:relative;outline:0}.ss-sz{position:relative}.ss-lay{position:absolute;left:0;top:0}
+.ss-c{position:absolute;box-sizing:border-box;border-right:1px solid #e1e4e8;border-bottom:1px solid #e1e4e8;padding:2px 4px;overflow:hidden;white-space:nowrap;font:13px Arial,sans-serif;line-height:19px;user-select:none}
+.ss-sel{position:absolute;background:rgba(200,16,46,.10);border:1px solid rgba(200,16,46,.55);pointer-events:none;box-sizing:border-box}.ss-act{position:absolute;border:2px solid var(--red);pointer-events:none;box-sizing:border-box}
+.ss-in{position:absolute;box-sizing:border-box;border:2px solid var(--red);padding:2px 4px;font:13px Arial,sans-serif;border-radius:0;z-index:5;background:#fff}
+.ss-tabs{display:flex;gap:2px;align-items:center;padding:4px 8px;background:#f1f3f4;border-top:1px solid var(--bd);overflow-x:auto}
+.ss-tab{padding:5px 14px;border:1px solid transparent;border-radius:3px 3px 0 0;cursor:pointer;font-size:13px;white-space:nowrap}.ss-tab.on{background:#fff;border-color:#c9ced6;font-weight:700;color:var(--red)}
+.wrap.wide{max-width:none}`;
+
+/* ---------- editor ---------- */
+const DW=100,DH=24,bs=(a,x,n)=>{let lo=1,hi=n;while(lo<hi){const m=(lo+hi+1)>>1;if(a[m]<=x)lo=m;else hi=m-1}return lo};
+export function createEditor(root,o){
+  const S={model:o.model,si:0,r1:1,c1:1,r2:1,c2:1,ar:1,ac:1,er:1,ec:1,clip:null};
+  const U=[],R=[];let dirty=false,timer=null,editing=false,colX=[],rowY=[],NR=500,NC=26,calc,drag=null,closed=false;
+  root.innerHTML=`<div class="ss-top"><button class="btn2" data-a="back">Back</button><input data-r="name" value="${esc(o.name)}"><button class="btn2" data-a="xlsx">Download XLSX</button><button class="btn2" data-a="csv">Export CSV</button><span class="ss-st" data-r="st"></span></div>
+<div class="ss-tb"><button data-a="undo">Undo</button><button data-a="redo">Redo</button><span class="ss-sep"></span>
+<select data-r="fs">${[8,9,10,11,12,14,16,18,20,24].map(n=>`<option ${n===11?"selected":""}>${n}</option>`).join("")}</select>
+<button data-a="b"><b>B</b></button><button data-a="i"><i>I</i></button><button data-a="u"><u>U</u></button>
+<span title="Text color">A<input type="color" data-r="tc" value="#000000"></span><span title="Fill color">Fill<input type="color" data-r="bg" value="#ffff00"></span>
+<span class="ss-sep"></span><button data-a="al-left">Left</button><button data-a="al-center">Center</button><button data-a="al-right">Right</button><button data-a="bd">Borders</button>
+<select data-r="nf"><option value="General">General</option><option value="0.00">Number 0.00</option><option value="#,##0.00">1,234.50</option><option value="0%">Percent</option><option value="₹#,##0.00">Rupee</option><option value="dd-mm-yyyy">Date</option></select>
+<span class="ss-sep"></span><button data-a="addr">+Row</button><button data-a="delr">-Row</button><button data-a="addc">+Col</button><button data-a="delc">-Col</button><span class="ss-sep"></span><button data-a="find">Find / Replace</button></div>
+<div class="ss-find" data-r="findbar" hidden><input data-r="fq" placeholder="Find"><input data-r="fr" placeholder="Replace with"><button class="btn2" data-a="fnext">Find next</button><button class="btn2" data-a="frep">Replace</button><button class="btn2" data-a="frall">Replace all</button><span data-r="fmsg" style="font-size:12px;color:var(--mut)"></span></div>
+<div class="ss-fx"><div class="ss-addr" data-r="addr">A1</div><span class="ss-fxl">fx</span><input data-r="fbar" style="flex:1"></div>
+<div class="ss-gw"><div class="ss-corner"></div><div class="ss-ch" data-r="ch"><div data-r="chi"></div></div><div class="ss-rh" data-r="rh"><div data-r="rhi"></div></div>
+<div class="ss-main" data-r="main" tabindex="0"><div class="ss-sz" data-r="sz"><div class="ss-lay" data-r="lay"></div><div class="ss-sel" data-r="sel"></div><div class="ss-act" data-r="act"></div><input class="ss-in" data-r="in" hidden></div></div></div>
+<div class="ss-tabs" data-r="tabs"></div>`;
+  const q=n=>root.querySelector(`[data-r="${n}"]`),main=q("main"),sz=q("sz"),lay=q("lay"),sel=q("sel"),act=q("act"),inp=q("in"),fbar=q("fbar"),chi=q("chi"),rhi=q("rhi"),ch=q("ch"),rh=q("rh");
+  const cur=()=>S.model.sheets[S.si],K=(r,c)=>r+","+c;
+  const recalc=()=>{calc=makeCalc(S.model)};recalc();
+  const setSt=t=>{q("st").textContent=t};
+
+  /* layout + paint */
+  function layout(){const sh=cur();let mr=0,mc=0;for(const k in sh.cells){const i=k.indexOf(","),r=+k.slice(0,i),c=+k.slice(i+1);if(r>mr)mr=r;if(c>mc)mc=c}
+    NR=Math.max(500,mr+100);NC=Math.max(26,mc+6);colX=[0,0];rowY=[0,0];
+    for(let j=1;j<=NC+1;j++)colX[j+1]=colX[j]+(sh.colW[j]||DW);for(let i=1;i<=NR+1;i++)rowY[i+1]=rowY[i]+(sh.rowH[i]||DH);
+    sz.style.width=colX[NC+1]+"px";sz.style.height=rowY[NR+1]+"px";chi.style.width=colX[NC+1]+"px";rhi.style.height=rowY[NR+1]+"px"}
+  const cssOf=(s,val)=>{let x="";if(!s)return typeof val==="number"?"text-align:right;":"";if(s.b)x+="font-weight:700;";if(s.i)x+="font-style:italic;";if(s.u)x+="text-decoration:underline;";if(s.fs)x+="font-size:"+Math.round(s.fs*1.333)+"px;";
+    if(s.c)x+="color:"+s.c+";";if(s.bg)x+="background:"+s.bg+";";x+="text-align:"+(s.al||(typeof val==="number"?"right":"left"))+";";if(s.wr)x+="white-space:normal;";
+    if(s.bd){const N={t:"top",b:"bottom",l:"left",r:"right"};for(const k in s.bd)x+="border-"+N[k]+":"+(/medium|thick/.test(s.bd[k][0])?2:1)+"px solid "+s.bd[k][1]+";"}return x};
+  const raw=(r,c)=>{const cl=cur().cells[K(r,c)];if(!cl)return "";if(cl.f!=null)return "="+cl.f;return cl.v==null?"":String(cl.v)};
+  function paint(){const sh=cur(),sx=main.scrollLeft,sy=main.scrollTop,vw=main.clientWidth||900,vh=main.clientHeight||500;
+    const c0=Math.max(1,bs(colX,sx,NC)-1),c1=Math.min(NC,bs(colX,sx+vw,NC)+1),r0=Math.max(1,bs(rowY,sy,NR)-1),r1=Math.min(NR,bs(rowY,sy+vh,NR)+1);
+    const sc1=Math.min(S.c1,S.c2),sc2=Math.max(S.c1,S.c2),sr1=Math.min(S.r1,S.r2),sr2=Math.max(S.r1,S.r2);let h="";
+    for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){const cl=sh.cells[K(r,c)];let txt="",val=null;if(cl){val=calc.get(sh,r,c);txt=fmt(val,cl.s&&cl.s.nf)}
+      h+=`<div class="ss-c" style="left:${colX[c]}px;top:${rowY[r]}px;width:${colX[c+1]-colX[c]}px;height:${rowY[r+1]-rowY[r]}px;${cssOf(cl&&cl.s,val)}">${esc(txt)}</div>`}
+    lay.innerHTML=h;let hc="",hr="";
+    for(let c=c0;c<=c1;c++)hc+=`<div class="ss-hl${c>=sc1&&c<=sc2?" on":""}" data-col="${c}" style="left:${colX[c]}px;width:${colX[c+1]-colX[c]}px;height:24px">${C2L(c)}</div>`;
+    for(let r=r0;r<=r1;r++)hr+=`<div class="ss-hl${r>=sr1&&r<=sr2?" on":""}" data-row="${r}" style="top:${rowY[r]}px;height:${rowY[r+1]-rowY[r]}px;width:46px">${r}</div>`;
+    chi.innerHTML=hc;rhi.innerHTML=hr;ch.scrollLeft=sx;rh.scrollTop=sy;
+    Object.assign(sel.style,{left:colX[sc1]+"px",top:rowY[sr1]+"px",width:colX[sc2+1]-colX[sc1]+"px",height:rowY[sr2+1]-rowY[sr1]+"px"});
+    Object.assign(act.style,{left:colX[S.ac]+"px",top:rowY[S.ar]+"px",width:colX[S.ac+1]-colX[S.ac]+"px",height:rowY[S.ar+1]-rowY[S.ar]+"px"});
+    q("addr").textContent=C2L(S.ac)+S.ar;if(!editing&&document.activeElement!==fbar)fbar.value=raw(S.ar,S.ac)}
+  const redraw=()=>{layout();paint()};
+  main.addEventListener("scroll",paint);
+
+  /* selection */
+  function select(r,c,extend){r=Math.max(1,Math.min(NR,r));c=Math.max(1,Math.min(NC,c));
+    if(extend){S.er=r;S.ec=c;S.r1=S.ar;S.c1=S.ac;S.r2=r;S.c2=c}else{S.ar=S.er=S.r1=S.r2=r;S.ac=S.ec=S.c1=S.c2=c}reveal(S.er,S.ec);paint()}
+  function reveal(r,c){const sx=main.scrollLeft,sy=main.scrollTop,vw=main.clientWidth,vh=main.clientHeight;if(!vw)return;
+    if(colX[c]<sx)main.scrollLeft=colX[c];else if(colX[c+1]>sx+vw)main.scrollLeft=colX[c+1]-vw;if(rowY[r]<sy)main.scrollTop=rowY[r];else if(rowY[r+1]>sy+vh)main.scrollTop=rowY[r+1]-vh}
+  const cellAt=e=>{const b=main.getBoundingClientRect();return[bs(rowY,e.clientY-b.top+main.scrollTop,NR),bs(colX,e.clientX-b.left+main.scrollLeft,NC)]};
+  const selKeys=()=>{const k=[],a=Math.min(S.r1,S.r2),b=Math.max(S.r1,S.r2),c=Math.min(S.c1,S.c2),d=Math.max(S.c1,S.c2);for(let r=a;r<=b;r++)for(let x=c;x<=d;x++)k.push(K(r,x));return k};
+  main.addEventListener("mousedown",e=>{if(e.target===inp)return;if(editing)commit(inp.value);const [r,c]=cellAt(e);select(r,c,e.shiftKey);drag=true;main.focus({preventScroll:true});e.preventDefault()});
+  main.addEventListener("dblclick",e=>{const [r,c]=cellAt(e);select(r,c,false);startEdit()});
+  const onMove=e=>{if(!drag||drag===true&&false)return;if(drag&&drag.t){const sh=cur();if(drag.t==="c"){sh.colW[drag.i]=Math.max(30,drag.w+e.clientX-drag.x)}else sh.rowH[drag.i]=Math.max(16,drag.w+e.clientY-drag.y);redraw();return}
+    const [r,c]=cellAt(e);S.er=r;S.ec=c;S.r1=S.ar;S.c1=S.ac;S.r2=r;S.c2=c;paint()};
+  const onUp=()=>{if(drag&&drag.t){changed()}drag=null};
+  document.addEventListener("mousemove",onMove);document.addEventListener("mouseup",onUp);
+  root.addEventListener("mousedown",e=>{const h=e.target.closest("[data-col],[data-row]");if(!h)return;e.preventDefault();const sh=cur();
+    if(h.dataset.col){const c=+h.dataset.col,rect=h.getBoundingClientRect();if(rect.width&&e.clientX>rect.right-5){drag={t:"c",i:c,x:e.clientX,w:colX[c+1]-colX[c]};return}S.ar=S.er=1;S.ac=S.ec=c;S.r1=1;S.r2=NR;S.c1=S.c2=c;paint()}
+    else{const r=+h.dataset.row,rect=h.getBoundingClientRect();if(rect.height&&e.clientY>rect.bottom-5){drag={t:"r",i:r,y:e.clientY,w:rowY[r+1]-rowY[r]};return}S.ar=S.er=r;S.ac=S.ec=1;S.r1=S.r2=r;S.c1=1;S.c2=NC;paint()}main.focus({preventScroll:true})});
+
+  /* editing */
+  function parseInput(t){if(t==="")return{v:null};if(t[0]==="="&&t.length>1)return{v:null,f:t.slice(1)};
+    if(/^[-+]?\d+(\.\d+)?$/.test(t))return{v:Number(t)};if(/^[-+]?\d+(\.\d+)?%$/.test(t))return{v:Number(t.slice(0,-1))/100,nf:"0%"};
+    if(/^(true|false)$/i.test(t))return{v:t.toLowerCase()==="true"};return{v:t}}
+  function setRaw(sh,r,c,t){const k=K(r,c),old=sh.cells[k],p=parseInput(t),s=old&&old.s?Object.assign({},old.s):undefined;
+    if(p.nf&&!(s&&s.nf)){const n=s||{};n.nf=p.nf;var st=n}else st=s;
+    if(p.v==null&&p.f==null&&!st){delete sh.cells[k];return}const cl={v:p.v};if(p.f!=null)cl.f=p.f;if(st)cl.s=st;sh.cells[k]=cl}
+  function startEdit(init){const r=S.ar,c=S.ac;editing=true;Object.assign(inp.style,{left:colX[c]+"px",top:rowY[r]+"px",minWidth:colX[c+1]-colX[c]+"px",height:rowY[r+1]-rowY[r]+"px"});
+    inp.hidden=false;inp.value=init!=null?init:raw(r,c);inp.focus();if(init==null)inp.select()}
+  function commit(t,dr,dc){if(!editing)return;editing=false;inp.hidden=true;const r=S.ar,c=S.ac;if(t!==raw(r,c))mutate(sh=>setRaw(sh,r,c,t),[K(r,c)]);main.focus({preventScroll:true});if(dr||dc)select(r+(dr||0),c+(dc||0),false);else paint()}
+  const cancel=()=>{editing=false;inp.hidden=true;main.focus({preventScroll:true});paint()};
+  inp.addEventListener("keydown",e=>{if(e.key==="Enter"){commit(inp.value,e.shiftKey?-1:1,0);e.preventDefault()}else if(e.key==="Tab"){commit(inp.value,0,e.shiftKey?-1:1);e.preventDefault()}else if(e.key==="Escape")cancel();e.stopPropagation()});
+  inp.addEventListener("input",()=>{fbar.value=inp.value});
+  fbar.addEventListener("keydown",e=>{if(e.key==="Enter"){const t=fbar.value;editing=true;commit(t,1,0);e.preventDefault()}else if(e.key==="Escape"){fbar.value=raw(S.ar,S.ac);main.focus()}});
+
+  /* change tracking, undo / redo, autosave */
+  const clone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
+  function mutate(fn,keys){const sh=cur(),pre=keys?keys.map(k=>[k,clone(sh.cells[k])]):JSON.stringify(S.model);fn(sh);
+    const post=keys?keys.map(k=>[k,clone(sh.cells[k])]):JSON.stringify(S.model);U.push({si:S.si,k:!!keys,b:pre,a:post});if(U.length>100)U.shift();R.length=0;recalc();if(keys)paint();else redraw();changed()}
+  function restore(en,which){const d=which==="b"?en.b:en.a;if(en.k){const sh=S.model.sheets[en.si];d.forEach(([k,v])=>{if(v===undefined)delete sh.cells[k];else sh.cells[k]=clone(v)})}else{S.model=JSON.parse(d);if(S.si>=S.model.sheets.length)S.si=0}recalc();renderTabs();redraw();changed()}
+  const undo=()=>{const e=U.pop();if(e){R.push(e);restore(e,"b")}},redo=()=>{const e=R.pop();if(e){U.push(e);restore(e,"a")}};
+  function changed(){if(closed)return;dirty=true;setSt("Unsaved changes");clearTimeout(timer);timer=setTimeout(save,1500)}
+  async function save(){if(!dirty||closed&&false)return;clearTimeout(timer);dirty=false;setSt("Saving...");try{await o.onSave(S.model);setSt("Saved "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}))}catch(e){dirty=true;setSt("Save failed: "+e.message);timer=setTimeout(save,6000)}}
+  const flush=async()=>{if(dirty)await save()};
+
+  /* clipboard */
+  const gridText=()=>{const a=Math.min(S.r1,S.r2),b=Math.max(S.r1,S.r2),c=Math.min(S.c1,S.c2),d=Math.max(S.c1,S.c2),sh=cur(),rows=[],cells=[];
+    for(let r=a;r<=b;r++){const line=[],cl=[];for(let x=c;x<=d;x++){const cc=sh.cells[K(r,x)];line.push(cc?fmt(calc.get(sh,r,x),cc.s&&cc.s.nf):"");cl.push(cc?clone(cc):null)}rows.push(line.join("\t"));cells.push(cl)}
+    return{txt:rows.join("\n"),cells}};
+  main.addEventListener("copy",e=>{const g=gridText();S.clip={txt:g.txt,cells:g.cells};e.clipboardData.setData("text/plain",g.txt);e.preventDefault()});
+  main.addEventListener("cut",e=>{const g=gridText();S.clip={txt:g.txt,cells:g.cells};e.clipboardData.setData("text/plain",g.txt);e.preventDefault();clearSel()});
+  main.addEventListener("paste",e=>{const t=e.clipboardData.getData("text/plain");e.preventDefault();pasteText(t)});
+  function pasteText(t){let grid;const internal=S.clip&&S.clip.txt===t;if(internal)grid=S.clip.cells;else{const rows=t.replace(/\r/g,"").replace(/\n$/,"").split("\n");grid=rows.map(l=>l.split("\t"))}
+    const r0=Math.min(S.r1,S.r2),c0=Math.min(S.c1,S.c2),keys=[];grid.forEach((row,i)=>row.forEach((_,j)=>keys.push(K(r0+i,c0+j))));
+    mutate(sh=>{grid.forEach((row,i)=>row.forEach((x,j)=>{const r=r0+i,c=c0+j,k=K(r,c);if(internal){if(x)sh.cells[k]=clone(x);else delete sh.cells[k]}else setRaw(sh,r,c,String(x))}))},keys);
+    S.r2=Math.min(NR,r0+grid.length-1);S.c2=Math.min(NC,c0+Math.max(...grid.map(r=>r.length))-1);paint()}
+  const clearSel=()=>{const keys=selKeys();mutate(sh=>keys.forEach(k=>{const cl=sh.cells[k];if(!cl)return;if(cl.s){cl.v=null;delete cl.f}else delete sh.cells[k]}),keys)};
+
+  /* formatting */
+  function style(fn){const keys=selKeys();mutate(sh=>keys.forEach(k=>{const cl=sh.cells[k]||(sh.cells[k]={v:null});cl.s=cl.s||{};fn(cl.s);if(!Object.keys(cl.s).length)delete cl.s;if(cl.v==null&&cl.f==null&&!cl.s)delete sh.cells[k]}),keys)}
+  const aS=()=>{const c=cur().cells[K(S.ar,S.ac)];return(c&&c.s)||{}};
+  const tog=p=>{const on=!aS()[p];style(s=>{if(on)s[p]=1;else delete s[p]})};
+
+  /* rows / columns / sheets */
+  function structural(axis,at,n,del){const tgt=cur().name;mutate(sh=>{
+    for(const s2 of S.model.sheets)for(const k in s2.cells){const cl=s2.cells[k];if(cl.f!=null)cl.f=shiftFormula(cl.f,s2.name,tgt,axis,at,n,del)}
+    const nc={};for(const k in sh.cells){const [r,c]=k.split(",").map(Number);let v=axis==="r"?r:c;if(del){if(v>=at&&v<at+n)continue;if(v>=at+n)v-=n}else if(v>=at)v+=n;nc[(axis==="r"?v:r)+","+(axis==="c"?v:c)]=sh.cells[k]}sh.cells=nc;
+    const sizes=axis==="r"?sh.rowH:sh.colW,ns={};for(const k in sizes){let v=+k;if(del){if(v>=at&&v<at+n)continue;if(v>=at+n)v-=n}else if(v>=at)v+=n;ns[v]=sizes[k]}if(axis==="r")sh.rowH=ns;else sh.colW=ns;
+    sh.merges=(sh.merges||[]).map(m=>shiftFormula(m,sh.name,tgt,axis,at,n,del)).filter(m=>!/#REF!/.test(m))});}
+  function renderTabs(){const t=q("tabs");t.innerHTML=S.model.sheets.map((s,i)=>`<div class="ss-tab${i===S.si?" on":""}" data-tab="${i}">${esc(s.name)}</div>`).join("")+`<button class="btn2" style="padding:3px 10px" data-a="addsheet">+</button><button class="btn2" style="padding:3px 10px" data-a="rensheet">Rename</button><button class="btn2" style="padding:3px 10px" data-a="delsheet">Delete sheet</button>`}
+  function gotoSheet(i){S.si=i;S.ar=S.er=S.r1=S.r2=1;S.ac=S.ec=S.c1=S.c2=1;main.scrollLeft=0;main.scrollTop=0;renderTabs();redraw()}
+
+  /* find / replace */
+  function find(from){const t=q("fq").value.toLowerCase();if(!t)return null;const sh=cur(),list=Object.keys(sh.cells).map(k=>k.split(",").map(Number)).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+    const after=list.filter(p=>p[0]>S.ar||(p[0]===S.ar&&p[1]>(from?S.ac:S.ac-1)));const hit=after.concat(list).find(p=>raw(p[0],p[1]).toLowerCase().includes(t));return hit}
+  const esr=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+
+  /* toolbar + keyboard */
+  root.addEventListener("click",e=>{const b=e.target.closest("[data-a],[data-tab]");if(!b)return;if(b.dataset.tab!=null){if(editing)commit(inp.value);gotoSheet(+b.dataset.tab);return}
+    const a=b.dataset.a;if(editing&&!["back"].includes(a))commit(inp.value);
+    if(a==="back"){flush().then(()=>o.onClose());return}if(a==="xlsx"||a==="csv"){flush().then(()=>o.onDownload(a,S.model,S.si));return}
+    if(a==="undo")undo();else if(a==="redo")redo();else if(a==="b"||a==="i"||a==="u")tog(a);
+    else if(a.startsWith("al-")){const v=a.slice(3);style(s=>{s.al=v})}
+    else if(a==="bd"){const on=!aS().bd;style(s=>{if(on){const x=["thin","#000000"];s.bd={t:x,b:x,l:x,r:x}}else delete s.bd})}
+    else if(a==="addr")structural("r",Math.min(S.r1,S.r2),Math.abs(S.r2-S.r1)+1,false);else if(a==="delr")structural("r",Math.min(S.r1,S.r2),Math.abs(S.r2-S.r1)+1,true);
+    else if(a==="addc")structural("c",Math.min(S.c1,S.c2),Math.abs(S.c2-S.c1)+1,false);else if(a==="delc")structural("c",Math.min(S.c1,S.c2),Math.abs(S.c2-S.c1)+1,true);
+    else if(a==="addsheet"){let n=S.model.sheets.length+1,nm="Sheet"+n;while(S.model.sheets.some(s=>s.name===nm))nm="Sheet"+(++n);S.model.sheets.push(blankSheet(nm));recalc();gotoSheet(S.model.sheets.length-1);changed()}
+    else if(a==="rensheet"){const nm=(prompt("Sheet name",cur().name)||"").trim().slice(0,31);if(nm&&!S.model.sheets.some((s,i)=>i!==S.si&&s.name.toLowerCase()===nm.toLowerCase())){const old=cur().name;mutate(()=>{cur().name=nm;for(const s2 of S.model.sheets)for(const k in s2.cells){const cl=s2.cells[k];if(cl.f!=null)cl.f=cl.f.replace(new RegExp("(^|[^\\w'])(?:'"+esr(old)+"'|"+esr(old)+")!","gi"),(m,p)=>p+(/\s/.test(nm)?"'"+nm+"'":nm)+"!")}});renderTabs()}}
+    else if(a==="delsheet"){if(S.model.sheets.length<2){alert("A spreadsheet needs at least one sheet.");return}if(confirm('Delete sheet "'+cur().name+'"?')){mutate(()=>{S.model.sheets.splice(S.si,1)});S.si=Math.max(0,S.si-1);renderTabs();redraw()}}
+    else if(a==="find")q("findbar").hidden=!q("findbar").hidden;
+    else if(a==="fnext"){const h=find(true);if(h){select(h[0],h[1],false);q("fmsg").textContent=""}else q("fmsg").textContent="Not found"}
+    else if(a==="frep"||a==="frall"){const t=q("fq").value,rp=q("fr").value;if(!t)return;const re=new RegExp(esr(t),"gi");
+      if(a==="frep"){if(re.test(raw(S.ar,S.ac))){const nv=raw(S.ar,S.ac).replace(new RegExp(esr(t),"i"),()=>rp);mutate(sh=>setRaw(sh,S.ar,S.ac,nv),[K(S.ar,S.ac)])}const h=find(true);if(h)select(h[0],h[1],false)}
+      else{const keys=Object.keys(cur().cells).filter(k=>{const [r,c]=k.split(",").map(Number);return raw(r,c).toLowerCase().includes(t.toLowerCase())});mutate(sh=>keys.forEach(k=>{const [r,c]=k.split(",").map(Number);setRaw(sh,r,c,raw(r,c).replace(re,()=>rp))}),keys);q("fmsg").textContent=keys.length+" cell(s) changed"}}
+    if(!["find","fnext","frep","frall","rensheet","addsheet","delsheet"].includes(a))main.focus({preventScroll:true})});
+  q("fs").addEventListener("change",e=>style(s=>{if(+e.target.value===11)delete s.fs;else s.fs=+e.target.value}));
+  q("tc").addEventListener("input",e=>style(s=>{s.c=e.target.value}));q("bg").addEventListener("input",e=>style(s=>{s.bg=e.target.value}));
+  q("nf").addEventListener("change",e=>style(s=>{if(e.target.value==="General")delete s.nf;else s.nf=e.target.value}));
+  q("name").addEventListener("change",e=>{const n=e.target.value.trim();if(n)o.onRename(n)});
+  main.addEventListener("keydown",e=>{if(editing)return;const k=e.key,mod=e.ctrlKey||e.metaKey,mv=(dr,dc)=>{select((e.shiftKey?S.er:S.ar)+dr,(e.shiftKey?S.ec:S.ac)+dc,e.shiftKey);e.preventDefault()};
+    if(mod){const l=k.toLowerCase();if(l==="z"){e.shiftKey?redo():undo();e.preventDefault()}else if(l==="y"){redo();e.preventDefault()}else if(l==="b"||l==="i"||l==="u"){tog(l);e.preventDefault()}
+      else if(l==="a"){S.r1=S.c1=1;S.r2=NR;S.c2=NC;paint();e.preventDefault()}return}
+    if(k==="ArrowDown")mv(1,0);else if(k==="ArrowUp")mv(-1,0);else if(k==="ArrowLeft")mv(0,-1);else if(k==="ArrowRight")mv(0,1);
+    else if(k==="Tab"){select(S.ar,S.ac+(e.shiftKey?-1:1),false);e.preventDefault()}else if(k==="Enter"||k==="F2"){startEdit();e.preventDefault()}
+    else if(k==="Delete"||k==="Backspace"){clearSel();e.preventDefault()}else if(k.length===1&&!e.altKey){startEdit(k);e.preventDefault()}});
+
+  renderTabs();redraw();
+  const api={S,select,startEdit,commit:t=>commit(t,0,0),mutate,undo,redo,paint,pasteText,flush,setCell:(r,c,t)=>mutate(sh=>setRaw(sh,r,c,t),[K(r,c)]),raw,calc:()=>calc,
+    destroy(){closed=true;clearTimeout(timer);document.removeEventListener("mousemove",onMove);document.removeEventListener("mouseup",onUp)}};
+  return api}
+
+/* ---------- SmartSheet workspace (list + editor) ---------- */
+export function init(ctx){
+  const {host}=ctx,st=store(ctx);let items=[],ed=null,unsub=null,filter="";
+  if(!document.getElementById("ss-css")){const s=document.createElement("style");s.id="ss-css";s.textContent=CSS;document.head.appendChild(s)}
+  host.innerHTML=`<div data-r="list"><div class="card"><h2>SmartSheet</h2><div class="ss-bar"><button class="btn" data-a="new">New spreadsheet</button><button class="btn2" data-a="upload">Upload Excel / CSV</button><input type="file" data-r="file" accept=".xlsx,.xls,.csv" hidden><input type="search" data-r="search" placeholder="Search spreadsheets"><span data-r="msg" class="m"></span></div>
+  <div data-r="recent"></div><div data-r="table"></div></div></div><div data-r="editor" hidden></div>`;
+  const q=n=>host.querySelector(`[data-r="${n}"]`),msg=t=>{q("msg").textContent=t};
+  const when=s=>{const d=s&&s.toDate?s.toDate():null;return d?d.toLocaleString([], {day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}):"-"};
+  const ms=s=>s&&s.toMillis?s.toMillis():0;
+  function renderList(){const L=items.filter(x=>x.name.toLowerCase().includes(filter.toLowerCase())).sort((a,b)=>ms(b.updatedAt)-ms(a.updatedAt));
+    q("recent").innerHTML=L.length&&!filter?`<div class="ss-cards">${L.slice(0,4).map(x=>`<div class="ss-card" data-open="${x.id}"><b>${esc(x.name)}</b><span>${when(x.updatedAt)}</span></div>`).join("")}</div>`:"";
+    q("table").innerHTML=L.length?`<div class="tw"><table><tr><th>Name</th><th>Owner</th><th>Sheets</th><th>Last modified</th><th></th></tr>${L.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td>${esc(x.ownerName||"")}</td><td>${x.sheets||1}</td><td>${when(x.updatedAt)}</td>
+      <td class="acts"><button class="lnk" data-open="${x.id}">Open</button>${x.owner===ctx.uid?`<button class="lnk" data-rn="${x.id}">Rename</button>`:""}<button class="lnk" data-dl="${x.id}">Download</button><button class="lnk" data-csv="${x.id}">CSV</button><button class="lnk" data-rm="${x.id}">Delete</button></td></tr>`).join("")}</table></div>`:'<div class="empty">No spreadsheets yet. Create one or upload an Excel file.</div>'}
+  const byId=id=>items.find(x=>x.id===id);
+  async function download(meta,kind,model,si){try{model=model||await st.load(meta);const base=meta.name.replace(/[^\w. -]+/g,"_");
+    if(kind==="csv")ctx.save(new Blob(["\uFEFF"+toCsv(model,si||0)],{type:"text/csv"}),base+".csv");else ctx.save(new Blob([await toXlsx(ctx.ExcelJS,model)],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),base+".xlsx")}catch(e){msg("Download failed: "+e.message)}}
+  async function open(id){const meta=byId(id);if(!meta)return;msg("Opening...");
+    try{const model=await st.load(meta);msg("");q("list").hidden=true;const box=q("editor");box.hidden=false;box.innerHTML='<div class="ss-edit"></div>';let parts=meta.parts||1;
+      ed=createEditor(box.firstChild,{model,name:meta.name,
+        onSave:async m=>{parts=await st.save(id,m,parts)},onRename:async n=>{await st.rename(id,n);meta.name=n},
+        onClose:()=>{ed.destroy();ed=null;box.hidden=true;box.innerHTML="";q("list").hidden=false},onDownload:(k,m,si)=>download(meta,k,m,si)})}
+    catch(e){msg("Could not open: "+e.message);q("list").hidden=false}}
+  async function create(name,model){const id=crypto.randomUUID();msg("Creating...");try{await st.create(id,name,model);const t0=Date.now();while(!byId(id)&&Date.now()-t0<4000)await new Promise(r=>setTimeout(r,100));await open(id)}catch(e){msg("Could not create: "+e.message)}}
+  host.addEventListener("click",async e=>{const b=e.target.closest("[data-a],[data-open],[data-rn],[data-dl],[data-csv],[data-rm]");if(!b)return;
+    if(b.dataset.a==="new"){const n=(prompt("Spreadsheet name","Untitled spreadsheet")||"").trim();if(n)create(n,blankModel())}
+    else if(b.dataset.a==="upload")q("file").click();
+    else if(b.dataset.open)open(b.dataset.open);
+    else if(b.dataset.rn){const m=byId(b.dataset.rn),n=(prompt("New name",m.name)||"").trim();if(n)try{await st.rename(m.id,n)}catch(er){msg("Rename failed: "+er.message)}}
+    else if(b.dataset.dl)download(byId(b.dataset.dl),"xlsx");else if(b.dataset.csv)download(byId(b.dataset.csv),"csv");
+    else if(b.dataset.rm){const m=byId(b.dataset.rm);if(confirm('Delete "'+m.name+'" permanently?'))try{await st.remove(m)}catch(er){msg("Delete failed: "+er.message)}}});
+  q("search").addEventListener("input",e=>{filter=e.target.value;renderList()});
+  q("file").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;msg("Reading file...");
+    try{const ext=(f.name.split(".").pop()||"").toLowerCase(),name=f.name.replace(/\.[^.]+$/,"");let model;
+      if(ext==="csv")model=fromCsv(await f.text(),name.slice(0,31));else if(ext==="xls")model=fromXls(ctx.XLSX,await f.arrayBuffer());else if(ext==="xlsx")model=await fromXlsx(ctx.ExcelJS,await f.arrayBuffer());else throw new Error("Use .xlsx, .xls or .csv files");
+      await create(name,model)}catch(er){msg("Upload failed: "+er.message)}});
+  unsub=st.watch(l=>{items=l;renderList()},er=>msg("Could not load spreadsheets: "+er.message));
+  return{flush:async()=>{if(ed)await ed.flush()},destroy(){if(ed){ed.destroy();ed=null}if(unsub)unsub();host.innerHTML=""},_open:open,_editor:()=>ed}}

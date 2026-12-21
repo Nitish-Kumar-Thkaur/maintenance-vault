@@ -26,7 +26,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--red);outline-off
 .btn2{padding:8px 14px;border:1px solid #b9c0cb;border-radius:3px;background:#fff;color:var(--black);font:inherit;font-weight:600;cursor:pointer}.btn2:hover{border-color:var(--black)}
 .btn:disabled,.btn2:disabled{opacity:.5}
 .lnk{background:none;border:0;color:var(--red);font:inherit;font-size:13px;font-weight:600;padding:4px 7px;cursor:pointer}.lnk:hover{text-decoration:underline}
-.acts{display:flex;flex-wrap:wrap;align-items:center}
+.acts{display:flex;flex-wrap:wrap;align-items:center;flex:0 1 auto;margin-left:auto}
+@media(max-width:640px){.acts{flex:1 0 100%;margin-left:0;padding-left:2px}.row .th{width:40px;height:40px}}
 .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 .views{display:flex;background:var(--black);border-radius:3px;margin-bottom:14px;overflow-x:auto;padding:0 4px}
 .views .btn2{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:12px 16px;color:#aeb4bf;font-weight:700;white-space:nowrap}
@@ -38,9 +39,9 @@ details summary{cursor:pointer}
 .pv img{width:100%;height:100%;object-fit:cover}.pv button{position:absolute;top:2px;right:2px;padding:0 6px;border:0;border-radius:99px;background:rgba(0,0,0,.7);color:#fff}
 .tabs{display:flex;gap:6px;overflow-x:auto;margin:10px 0 4px}.tab{padding:5px 12px;border-radius:3px;border:1px solid #b9c0cb;background:#fff;color:var(--black);cursor:pointer;font-size:13px;font-weight:600;white-space:nowrap}.tab.on{background:var(--black);color:#fff;border-color:var(--black)}
 .bar{display:grid;grid-template-columns:2fr 1fr;gap:10px}@media(max-width:560px){.bar{grid-template-columns:1fr}}
-.row{display:flex;gap:12px;align-items:center;padding:11px 6px;border-top:1px solid var(--bd)}.row:first-child{border-top:0}.row:hover{background:#fafbfc}
+.row{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:11px 6px;border-top:1px solid var(--bd)}.row:first-child{border-top:0}.row:hover{background:#fafbfc}
 .th{width:46px;height:46px;border-radius:3px;background:var(--black);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;letter-spacing:.4px;overflow:hidden;flex:none}.th img{width:100%;height:100%;object-fit:cover}
-.info{flex:1;min-width:0}.t{font-weight:700;overflow-wrap:anywhere}.m{font-size:12px;color:var(--mut);margin-top:2px}
+.info{flex:1 1 160px;min-width:140px}.t{font-weight:700;overflow-wrap:anywhere}.m{font-size:12px;color:var(--mut);margin-top:2px}
 .chip{display:inline-block;font-size:11px;background:var(--black);color:#fff;padding:1px 8px;border-radius:3px;margin-right:6px;font-weight:700}
 .ck{width:18px;height:18px;flex:none;padding:0;accent-color:var(--red)}
 .tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:var(--mut);font-size:12px;padding:6px 4px;font-weight:700}td{padding:8px 4px;border-top:1px solid var(--bd)}
@@ -82,7 +83,7 @@ details summary{cursor:pointer}
 <div class="top"><div class="in"><div class="brand"><span class="mark">MV</span>Maintenance Vault</div>
 <div class="who"><div class="av" id="av"></div><div><b id="wn"></b><small id="wr"></small></div><button class="out" id="cp">Password</button><button class="out" id="out">Logout</button></div></div></div>
 <div class="wrap">
-<div class="views"><button class="btn2" id="vd">Dashboard</button><button class="btn2" id="vr">Records</button><button class="btn2" id="vu">Users</button><button class="btn2" id="vc">Categories</button></div>
+<div class="views"><button class="btn2" id="vd">Dashboard</button><button class="btn2" id="vr">Records</button><button class="btn2" id="vs">SmartSheet</button><button class="btn2" id="vu">Users</button><button class="btn2" id="vc">Categories</button></div>
 <div id="alertbar" class="alertbar" hidden></div>
 <div class="stats" id="stats"><div class="st"><b id="s1">0</b><span>Total records</span></div><div class="st"><b id="s2">0</b><span>Machines</span></div><div class="st"><b id="s3">0</b><span>Photos</span></div><div class="st"><b id="s4">0</b><span>Expired / expiring</span></div></div>
 
@@ -108,6 +109,7 @@ details summary{cursor:pointer}
 <div class="tabs" id="tabs"></div>
 <div id="bulk" hidden style="display:flex;justify-content:space-between;align-items:center;margin:8px 0"><label style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="sall" class="ck"> Select all</label><button class="btn" id="bdel" disabled>Delete selected (<span id="bn">0</span>)</button></div><div id="list"><div class="empty">Loading…</div></div></div>
 
+<div id="ssv" hidden></div>
 <div id="usr" hidden>
 <div class="card"><h2>Add user</h2><div class="grid"><div><label>User ID *</label><input id="uw"></div><div><label>Name *</label><input id="un"></div>
 <div><label>Password * (min 6)</label><input id="up2" autocomplete="off"></div><div><label>Role</label><select id="ur"><option value="member">Member (upload)</option><option value="admin">Admin (full access)</option></select></div></div>
@@ -147,13 +149,14 @@ const firebaseConfig={
 
 import {initializeApp,deleteApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged,createUserWithEmailAndPassword,updatePassword,reauthenticateWithCredential,EmailAuthProvider} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getFirestore,collection,doc,getDoc,setDoc,addDoc,updateDoc,deleteDoc,onSnapshot,query,orderBy,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getFirestore,collection,doc,getDoc,setDoc,addDoc,updateDoc,deleteDoc,onSnapshot,query,where,getDocs,orderBy,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 window.__vaultReady=true;document.getElementById("lh").textContent="Project: "+firebaseConfig.projectId;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const mail=w=>String(w).trim().toLowerCase()+"@wwid.vault";   // User ID → login e-mail
+let ssApi=null;
 const MAX=8*1024*1024, CH=650000;                              // max file size, chunk size (bytes)
 const DEFAULT_CATS=[["permit","","Work Permit"],["pdf","","PDF / Document"],["check","","Check Sheet"],["excel","","Excel Sheet"],["report","","Maintenance Report"],["photo","","Photo"],["other","","Other"]];
 let CATS=DEFAULT_CATS,rows=[],users=[],me=null,unsubs=[],view="rec",filter="all",queue=[],pend=null,stream=null,facing="environment",draftC=[],xshow=null,xcur=null;
@@ -185,9 +188,9 @@ async function login(){
 }
 $("lgo").onclick=login;$("lp").onkeydown=e=>{if(e.key==="Enter")login()};
 $("lclr").onclick=()=>{$("lw").value=$("lp").value=$("lm").textContent=""};
-$("out").onclick=()=>{try{sessionStorage.removeItem("mvAlert")}catch(e){}popped=false;signOut(auth)};
+$("out").onclick=async()=>{try{sessionStorage.removeItem("mvAlert")}catch(e){}popped=false;try{if(ssApi)await ssApi.flush()}catch(e){}signOut(auth)};
 onAuthStateChanged(auth,async u=>{
-  unsubs.forEach(f=>f());unsubs=[];me=null;
+  unsubs.forEach(f=>f());unsubs=[];me=null;if(ssApi){ssApi.destroy();ssApi=null}
   if(!u){$("login").hidden=false;$("app").hidden=true;return}
   try{
     const s=await getDoc(doc(db,"users",u.uid));
@@ -214,10 +217,10 @@ function start(){
 function fillCats(){const v=$("cat").value;$("cat").innerHTML=CATS.map(c=>`<option value="${c[0]}">${c[2]}</option>`).join("");if(v)$("cat").value=v;else if(CATS.some(c=>c[0]==="other"))$("cat").value="other"}
 function setView(v){
   if(v!==view)draftC=[];view=v;
-  $("dash").hidden=v!=="dash";$("stats").hidden=v!=="dash";$("up").hidden=v!=="rec";$("lc").hidden=v!=="rec";$("usr").hidden=v!=="usr";$("cts").hidden=v!=="cat";
-  [["vd","dash"],["vr","rec"],["vu","usr"],["vc","cat"]].forEach(a=>$(a[0]).classList.toggle("on",v===a[1]));render();
+  $("dash").hidden=v!=="dash";$("stats").hidden=v!=="dash";$("up").hidden=v!=="rec";$("lc").hidden=v!=="rec";$("usr").hidden=v!=="usr";$("cts").hidden=v!=="cat";$("ssv").hidden=v!=="ss";document.querySelector(".wrap").classList.toggle("wide",v==="ss");if(v==="ss")openSS();
+  [["vd","dash"],["vr","rec"],["vu","usr"],["vc","cat"],["vs","ss"]].forEach(a=>$(a[0]).classList.toggle("on",v===a[1]));render();
 }
-$("vd").onclick=()=>setView("dash");$("vr").onclick=()=>setView("rec");$("vu").onclick=()=>setView("usr");$("vc").onclick=()=>setView("cat");
+$("vs").onclick=()=>setView("ss");$("vd").onclick=()=>setView("dash");$("vr").onclick=()=>setView("rec");$("vu").onclick=()=>setView("usr");$("vc").onclick=()=>setView("cat");
 function render(){stats();alerts();maybePopup();if(view==="dash")dash();if(view==="rec")draw();if(view==="usr")ulist();if(view==="cat"&&!draftC.length){draftC=CATS.map(c=>c.slice());crender()}}
 function stats(){
   const ym=new Date().toISOString().slice(0,7),m=ms(),cur=$("fm").value;
@@ -385,6 +388,16 @@ $("psave").onclick=async()=>{
   catch(e){m.textContent=(e.code||"").includes("credential")||(e.code||"").includes("password")?"Current password is incorrect.":"Error: "+e.message}
   $("psave").disabled=false;
 };
+
+// SmartSheet (loaded on first use)
+async function openSS(){
+  if(ssApi)return;
+  try{const mod=await import("./smartsheet.js");
+    ssApi=mod.init({host:$("ssv"),db,uid:me.uid,ownerName:me.name||me.wwid,isAdmin:isAdmin(),ExcelJS:window.ExcelJS,XLSX:window.XLSX,save,
+      fb:{collection,doc,setDoc,getDoc,getDocs,deleteDoc,updateDoc,query,where,onSnapshot,serverTimestamp}})}
+  catch(e){$("ssv").innerHTML='<div class="card"><div class="empty">SmartSheet could not load: '+esc(e.message)+'</div></div>'}
+}
+window.addEventListener("beforeunload",()=>{if(ssApi)ssApi.flush()});
 
 // Validity alerts
 let popped=false;
