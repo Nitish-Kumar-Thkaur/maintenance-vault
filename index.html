@@ -27,7 +27,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--red);outline-off
 .btn:disabled,.btn2:disabled{opacity:.5}
 .lnk{background:none;border:0;color:var(--red);font:inherit;font-size:13px;font-weight:600;padding:4px 7px;cursor:pointer}.lnk:hover{text-decoration:underline}
 .acts{display:flex;flex-wrap:wrap;align-items:center;flex:0 1 auto;margin-left:auto}
-@media(max-width:640px){.acts{flex:1 0 100%;margin-left:0;padding-left:2px}.row .th{width:40px;height:40px}}
+@media(max-width:640px){.row .th{width:40px;height:40px}}
 .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 .views{display:flex;background:var(--black);border-radius:3px;margin-bottom:14px;overflow-x:auto;padding:0 4px}
 .views .btn2{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:12px 16px;color:#aeb4bf;font-weight:700;white-space:nowrap}
@@ -41,7 +41,7 @@ details summary{cursor:pointer}
 .bar{display:grid;grid-template-columns:2fr 1fr;gap:10px}@media(max-width:560px){.bar{grid-template-columns:1fr}}
 .row{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:11px 6px;border-top:1px solid var(--bd)}.row:first-child{border-top:0}.row:hover{background:#fafbfc}
 .th{width:46px;height:46px;border-radius:3px;background:var(--black);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;letter-spacing:.4px;overflow:hidden;flex:none}.th img{width:100%;height:100%;object-fit:cover}
-.info{flex:1 1 160px;min-width:140px}.t{font-weight:700;overflow-wrap:anywhere}.m{font-size:12px;color:var(--mut);margin-top:2px}
+.info{flex:1 1 160px;min-width:120px}.t{font-weight:700;overflow-wrap:anywhere}.m{font-size:12px;color:var(--mut);margin-top:2px}
 .chip{display:inline-block;font-size:11px;background:var(--black);color:#fff;padding:1px 8px;border-radius:3px;margin-right:6px;font-weight:700}
 .ck{width:18px;height:18px;flex:none;padding:0;accent-color:var(--red)}
 .tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:var(--mut);font-size:12px;padding:6px 4px;font-weight:700}td{padding:8px 4px;border-top:1px solid var(--bd)}
@@ -66,6 +66,10 @@ details summary{cursor:pointer}
 .alertbar{background:#fff;border:1px solid #e4b4ba;border-left:5px solid var(--red);padding:11px 14px;margin-bottom:14px;border-radius:3px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .alertbar.warn{border-color:#ecd2a6;border-left-color:#d97706}.alertbar b{color:var(--red)}.alertbar.warn b{color:#b45309}
 .qb{padding:6px 10px;font-size:12px}
+.sm{padding:5px 12px;font-size:13px}
+.pop{position:fixed;z-index:60;background:#fff;border:1px solid var(--bd);border-radius:4px;box-shadow:0 8px 24px rgba(0,0,0,.18);min-width:190px;padding:4px 0}
+.pop button{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 14px;font:inherit;font-size:13px;cursor:pointer;color:var(--tx)}
+.pop button:hover{background:var(--soft)}.pop .danger{color:var(--red);border-top:1px solid var(--bd);margin-top:4px}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
@@ -127,6 +131,7 @@ details summary{cursor:pointer}
 <div class="dlg" id="xm" hidden><div class="box" style="max-width:98vw;width:1100px;max-height:94vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 id="xt" style="margin:0"></h2><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn2" id="xfit" hidden>Fit</button><button class="btn2" id="xzm" hidden>-</button><button class="btn2" id="xzp" hidden>+</button><button class="btn2" id="xed" hidden>Edit</button><button class="btn" id="xsv" hidden>Save</button><button class="btn2" id="xdl">Download</button><button class="btn2" id="xc">Close</button></span></div><div class="tabs" id="xs"></div><div class="msg" id="xmsg"></div><div class="tw" id="xb"></div></div></div>
 <div class="dlg" id="pwd" hidden><div class="box"><h2>Change password</h2><label>Current password</label><input id="po" type="password"><label style="margin-top:10px">New password (min 6)</label><input id="pn" type="password"><label style="margin-top:10px">Confirm new password</label><input id="pc" type="password"><div class="msg" id="pm"></div><div class="btns"><button class="btn2" id="pcancel">Cancel</button><button class="btn" id="psave">Save</button></div></div></div>
 <div class="dlg" id="em" hidden><div class="box" style="max-height:90vh;overflow:auto"><h2>Edit record</h2><label>Title</label><input id="et"><label style="margin-top:10px">Machine</label><input id="emc" list="mcl"><label style="margin-top:10px">Category</label><select id="ec"></select><label style="margin-top:10px">Date</label><input id="ed" type="date"><label style="margin-top:10px">Valid until</label><input id="ev" type="date"><label style="margin-top:10px">Remark</label><textarea id="er" rows="2"></textarea><div class="msg" id="eme"></div><div class="btns"><button class="btn2" id="ecancel">Cancel</button><button class="btn" id="esave">Save</button></div></div></div>
+<div class="pop" id="rowmenu" hidden></div>
 <div class="dlg" id="ap" hidden><div class="box" style="max-width:540px;max-height:85vh;overflow:auto"><h2>Document validity alert</h2><div id="apl"></div><div class="btns"><button class="btn2" id="apc">Close</button><button class="btn" id="apv">View in Records</button></div></div></div>
 <div class="dlg" id="dlg" hidden><div class="box"><p id="dtx" style="margin-top:0"></p><div class="btns"><button class="btn2" id="dno">Cancel</button><button class="btn" id="dyes">Yes, delete</button></div></div></div>
 <div class="dlg" id="lb" hidden style="cursor:zoom-out"><img id="lbi" alt="" style="max-width:100%;max-height:90vh;border-radius:6px"></div>
@@ -238,7 +243,7 @@ function draw(){
   $("list").innerHTML=list.length?list.map(r=>{const c=cat1(r.cat);
     return `<div class="row">${isAdmin()?`<input type="checkbox" class="ck" data-id="${r.id}" ${sel.has(r.id)?"checked":""}>`:""}<div class="th">${r.thumb?`<img src="${r.thumb}" alt="">`:ftype(r)}</div>
 <div class="info"><div class="t">${esc(r.title)}</div><div class="m"><span class="chip">${esc(r.machine||"—")}</span>${expiry(r)}${esc(c[2])} · ${esc(r.date||"")}${r.size?" · "+fmtSize(r.size):""} · ${esc(r.name||"")} (${esc(r.wwid||"")})${r.remark?" · "+esc(r.remark):""}</div></div>
-<div class="acts"><button class="lnk" data-act="open" data-id="${r.id}">Open</button><button class="lnk" data-act="dl" data-id="${r.id}">Download</button>${r.validTill?`<button class="lnk" data-act="ics" data-id="${r.id}">Remind</button>`:""}${isAdmin()?`<button class="lnk" data-act="edit" data-id="${r.id}">Edit</button><button class="lnk" data-act="del" data-id="${r.id}">Delete</button>`:""}</div></div>`}).join(""):'<div class="empty">No records found.</div>';updateBulk();
+<div class="acts"><button class="btn2 sm" data-act="open" data-id="${r.id}">Open</button><button class="btn2 sm" data-act="menu" data-id="${r.id}">More &#9662;</button></div></div>`}).join(""):'<div class="empty">No records found.</div>';updateBulk();
 }
 ["q","fm","fx","df","dtt"].forEach(i=>$(i).oninput=draw);
 
@@ -398,6 +403,18 @@ async function openSS(){
   catch(e){$("ssv").innerHTML='<div class="card"><div class="empty">SmartSheet could not load: '+esc(e.message)+'</div></div>'}
 }
 window.addEventListener("beforeunload",()=>{if(ssApi)ssApi.flush()});
+
+// Row action menu
+function showMenu(b,r){
+  const m=$("rowmenu");if(!m.hidden&&m.dataset.for===r.id){m.hidden=true;return}
+  const it=['<button data-act="dl" data-id="'+r.id+'">Download</button>'];
+  if(r.validTill)it.push('<button data-act="ics" data-id="'+r.id+'">Add reminder to calendar</button>');
+  if(isAdmin())it.push('<button data-act="edit" data-id="'+r.id+'">Edit details</button>','<button class="danger" data-act="del" data-id="'+r.id+'">Delete</button>');
+  m.innerHTML=it.join("");m.dataset.for=r.id;m.hidden=false;
+  const rc=b.getBoundingClientRect();m.style.top=Math.max(8,Math.min(rc.bottom+4,innerHeight-m.offsetHeight-8))+"px";m.style.left=Math.max(8,Math.min(rc.right-m.offsetWidth,innerWidth-m.offsetWidth-8))+"px";
+}
+document.addEventListener("click",e=>{const m=$("rowmenu");if(!m.hidden&&!e.target.closest("#rowmenu,[data-act=menu]"))m.hidden=true});
+window.addEventListener("scroll",()=>{$("rowmenu").hidden=true},true);
 
 // Validity alerts
 let popped=false;
@@ -574,6 +591,8 @@ document.addEventListener("click",e=>{
   const a=b.dataset.act,r=rows.find(x=>x.id===b.dataset.id);
   if(a==="open"&&r)openFile(r,false);
   if(a==="dl"&&r)openFile(r,true);
+  if(a==="menu"&&r){showMenu(b,r);return}
+  if(b.closest("#rowmenu"))$("rowmenu").hidden=true;
   if(a==="ics"&&r)ics(r);
   if(a==="edit"&&r)openEdit(r);
   if(a==="del"&&r)askDel("This record (with its file)",()=>delRecs([r]));
