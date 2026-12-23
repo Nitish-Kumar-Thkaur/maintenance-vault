@@ -207,7 +207,12 @@ const CSS=`.ss-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin
 .ss-col input{position:absolute;inset:0;opacity:0;width:100%;height:100%;padding:0;cursor:pointer}
 .ss-tb select{border:1px solid #c3c9d3;background:#fff;padding:3px 4px}.ss-tb button svg{display:block}.ss-tb button.on{background:#e6d5d9;border-color:#d9a5ae}
 .wrap.wide{max-width:none}
-@media(pointer:coarse){.ss-in{font-size:16px}.ss-tb button,.ss-tb select{padding:8px 10px}}`;
+@media(pointer:coarse){.ss-in{font-size:16px}.ss-tb button,.ss-tb select{padding:8px 10px}}
+.ss-tb{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin}.ss-tb>*{flex:none}
+.ss-top{flex-wrap:nowrap}.ss-top input{flex:1;min-width:0}.ss-top .btn2{flex:none;white-space:nowrap}
+.ss-page{min-height:calc(100vh - 190px)}.ss-st2{display:none;margin-left:auto;font-size:11px;color:var(--mut);white-space:nowrap}
+@media(max-width:700px){.ss-edit{position:fixed;inset:0;z-index:45;height:100vh;height:100dvh;min-height:0;border:0;border-radius:0}
+.hide-sm{display:none}.ss-top{padding:6px 8px;gap:6px}.ss-top .btn2{padding:5px 9px}.ss-st{display:none}.ss-st2{display:block}.ss-tb{padding:4px 6px}.ss-tabs{padding:3px 6px}}`;
 
 /* ---------- editor ---------- */
 const DW=100,DH=24,bs=(a,x,n)=>{let lo=1,hi=n;while(lo<hi){const m=(lo+hi+1)>>1;if(a[m]<=x)lo=m;else hi=m-1}return lo};
@@ -219,7 +224,7 @@ const parseM=m=>{const q=String(m).match(/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/);return
 export function createEditor(root,o){
   const S={model:o.model,si:0,r1:1,c1:1,r2:1,c2:1,ar:1,ac:1,er:1,ec:1,clip:null};
   const U=[],R=[];let tapEdit=false,lastPtr="mouse",dirty=false,timer=null,editing=false,colX=[],rowY=[],NR=500,NC=26,calc,drag=null,closed=false,MM={},MC={},F={r:0,c:0};
-  root.innerHTML=`<div class="ss-top"><button class="btn2" data-a="back">Back</button><input data-r="name" value="${esc(o.name)}"><button class="btn2" data-a="xlsx">Download XLSX</button><button class="btn2" data-a="csv">Export CSV</button><span class="ss-st" data-r="st"></span></div>
+  root.innerHTML=`<div class="ss-top"><button class="btn2" data-a="back">Back</button><input data-r="name" value="${esc(o.name)}"><button class="btn2" data-a="xlsx"><span class="hide-sm">Download </span>XLSX</button><button class="btn2" data-a="csv"><span class="hide-sm">Export </span>CSV</button><span class="ss-st" data-r="st"></span></div>
 <div class="ss-tb">
 <div class="ss-g"><button data-a="undo" title="Undo (Ctrl+Z)">Undo</button><button data-a="redo" title="Redo (Ctrl+Y)">Redo</button><button data-a="editcell">Edit cell</button></div>
 <div class="ss-g"><select data-r="ff" title="Font" style="width:118px"><option value="">Default font</option>${FONTS.map(f=>`<option style="font-family:'${f}'">${f}</option>`).join("")}</select><select data-r="fs" title="Font size" style="width:56px">${SIZES.map(n=>`<option ${n===11?"selected":""}>${n}</option>`).join("")}</select></div>
@@ -241,7 +246,7 @@ export function createEditor(root,o){
   const q=n=>root.querySelector(`[data-r="${n}"]`),main=q("main"),sz=q("sz"),lay=q("lay"),sr=q("sr"),sc=q("sc"),sk=q("sk"),sel=q("sel"),act=q("act"),fh=q("fh"),fp=q("fp"),inp=q("in"),fbar=q("fbar"),chi=q("chi"),rhi=q("rhi"),ch=q("ch"),rh=q("rh");
   const cur=()=>S.model.sheets[S.si],K=(r,c)=>r+","+c;
   const recalc=()=>{calc=makeCalc(S.model)};recalc();
-  const setSt=t=>{q("st").textContent=t};
+  let lastSt="";const setSt=t=>{lastSt=t;q("st").textContent=t;const s2=q("st2");if(s2)s2.textContent=t};
   const master=(r,c)=>MC[K(r,c)]||[r,c];
   const nr=()=>({r1:Math.min(S.r1,S.r2),r2:Math.max(S.r1,S.r2),c1:Math.min(S.c1,S.c2),c2:Math.max(S.c1,S.c2)});
 
@@ -407,7 +412,7 @@ export function createEditor(root,o){
     const nc={};for(const k in sh.cells){const [r,c]=k.split(",").map(Number);let v=axis==="r"?r:c;if(del){if(v>=at&&v<at+n)continue;if(v>=at+n)v-=n}else if(v>=at)v+=n;nc[(axis==="r"?v:r)+","+(axis==="c"?v:c)]=sh.cells[k]}sh.cells=nc;
     const sizes=axis==="r"?sh.rowH:sh.colW,ns={};for(const k in sizes){let v=+k;if(del){if(v>=at&&v<at+n)continue;if(v>=at+n)v-=n}else if(v>=at)v+=n;ns[v]=sizes[k]}if(axis==="r")sh.rowH=ns;else sh.colW=ns;
     sh.merges=(sh.merges||[]).map(m=>shiftFormula(m,sh.name,tgt,axis,at,n,del)).filter(m=>!/#REF!/.test(m))});}
-  function renderTabs(){const t=q("tabs");t.innerHTML=S.model.sheets.map((s,i)=>`<div class="ss-tab${i===S.si?" on":""}" data-tab="${i}">${esc(s.name)}</div>`).join("")+`<button class="btn2 sm" data-a="addsheet">+ Add sheet</button><button class="btn2 sm" data-a="rensheet">Rename</button><button class="btn2 sm" data-a="delsheet">Delete sheet</button>`}
+  function renderTabs(){const t=q("tabs");t.innerHTML=S.model.sheets.map((s,i)=>`<div class="ss-tab${i===S.si?" on":""}" data-tab="${i}">${esc(s.name)}</div>`).join("")+`<button class="btn2 sm" data-a="addsheet">+ Add sheet</button><button class="btn2 sm" data-a="rensheet">Rename</button><button class="btn2 sm" data-a="delsheet">Delete sheet</button><span class="ss-st2" data-r="st2">${esc(lastSt)}</span>`}
   function gotoSheet(i){S.si=i;S.ar=S.er=S.r1=S.r2=1;S.ac=S.ec=S.c1=S.c2=1;main.scrollLeft=0;main.scrollTop=0;renderTabs();redraw()}
   function syncTb(){const s=aS(),on=(a,v)=>{const b=root.querySelector(`[data-a="${a}"]`);if(b)b.classList.toggle("on",!!v)};
     on("b",s.b);on("i",s.i);on("u",s.u);on("wrap",s.wr);on("al-left",s.al==="left");on("al-center",s.al==="center");on("al-right",s.al==="right");on("va-top",s.va==="top");on("va-middle",s.va==="middle");on("va-bottom",s.va==="bottom");
@@ -461,7 +466,7 @@ export function createEditor(root,o){
 export function init(ctx){
   const {host}=ctx,st=store(ctx);let items=[],ed=null,unsub=null,filter="";
   if(!document.getElementById("ss-css")){const s=document.createElement("style");s.id="ss-css";s.textContent=CSS;document.head.appendChild(s)}
-  host.innerHTML=`<div data-r="list"><div class="card"><h2>SmartSheet</h2><div class="ss-bar"><button class="btn" data-a="new">New spreadsheet</button><button class="btn2" data-a="upload">Upload Excel / CSV</button><input type="file" data-r="file" accept=".xlsx,.xls,.csv" hidden><input type="search" data-r="search" placeholder="Search spreadsheets"><span data-r="msg" class="m"></span></div>
+  host.innerHTML=`<div data-r="list"><div class="card ss-page"><h2>SmartSheet</h2><div class="ss-bar"><button class="btn" data-a="new">New spreadsheet</button><button class="btn2" data-a="upload">Upload Excel / CSV</button><input type="file" data-r="file" accept=".xlsx,.xls,.csv" hidden><input type="search" data-r="search" placeholder="Search spreadsheets"><span data-r="msg" class="m"></span></div>
   <div data-r="recent"></div><div data-r="table"></div></div></div><div data-r="editor" hidden></div><div class="pop" data-r="pop" hidden></div>`;
   const q=n=>host.querySelector(`[data-r="${n}"]`),msg=t=>{q("msg").textContent=t};
   const when=s=>{const d=s&&s.toDate?s.toDate():null;return d?d.toLocaleString([], {day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}):"-"};
