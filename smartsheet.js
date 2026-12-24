@@ -207,7 +207,7 @@ const CSS=`.ss-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin
 .ss-col input{position:absolute;inset:0;opacity:0;width:100%;height:100%;padding:0;cursor:pointer}
 .ss-tb select{border:1px solid #c3c9d3;background:#fff;padding:3px 4px}.ss-tb button svg{display:block}.ss-tb button.on{background:#e6d5d9;border-color:#d9a5ae}
 .wrap.wide{max-width:none}
-@media(pointer:coarse){.ss-in{font-size:16px}.ss-tb button,.ss-tb select{padding:8px 10px}}
+@media(pointer:coarse){.ss-fx input{font-size:16px;padding:10px 8px}.ss-addr{padding:10px 0}.ss-in{font-size:16px}.ss-tb button,.ss-tb select{padding:8px 10px}}
 .ss-tb{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin}.ss-tb>*{flex:none}
 .ss-top{flex-wrap:nowrap}.ss-top input{flex:1;min-width:0}.ss-top .btn2{flex:none;white-space:nowrap}
 .ss-page{min-height:calc(100vh - 190px)}.ss-st2{display:none;margin-left:auto;font-size:11px;color:var(--mut);white-space:nowrap}
@@ -223,7 +223,7 @@ const IC={left:'<svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 3h12
 const parseM=m=>{const q=String(m).match(/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/);return q?{c1:L2C(q[1]),r1:+q[2],c2:L2C(q[3]),r2:+q[4]}:null};
 export function createEditor(root,o){
   const S={model:o.model,si:0,r1:1,c1:1,r2:1,c2:1,ar:1,ac:1,er:1,ec:1,clip:null};
-  const U=[],R=[];let tapEdit=false,lastPtr="mouse",dirty=false,timer=null,editing=false,colX=[],rowY=[],NR=500,NC=26,calc,drag=null,closed=false,MM={},MC={},F={r:0,c:0};
+  const U=[],R=[];let tp=null,lastPtr="mouse",dirty=false,timer=null,editing=false,colX=[],rowY=[],NR=500,NC=26,calc,drag=null,closed=false,MM={},MC={},F={r:0,c:0};
   root.innerHTML=`<div class="ss-top"><button class="btn2" data-a="back">Back</button><input data-r="name" value="${esc(o.name)}"><button class="btn2" data-a="xlsx"><span class="hide-sm">Download </span>XLSX</button><button class="btn2" data-a="csv"><span class="hide-sm">Export </span>CSV</button><span class="ss-st" data-r="st"></span></div>
 <div class="ss-tb">
 <div class="ss-g"><button data-a="undo" title="Undo (Ctrl+Z)">Undo</button><button data-a="redo" title="Redo (Ctrl+Y)">Redo</button><button data-a="editcell">Edit cell</button></div>
@@ -239,7 +239,7 @@ export function createEditor(root,o){
 <div class="ss-g"><button data-a="addr">Insert row</button><button data-a="delr">Delete row</button><button data-a="addc">Insert column</button><button data-a="delc">Delete column</button></div>
 <div class="ss-g" style="border:0"><button data-a="fdown">Fill down</button><button data-a="fright">Fill right</button><button data-a="find">Find / Replace</button></div></div>
 <div class="ss-find" data-r="findbar" hidden><input data-r="fq" placeholder="Find"><input data-r="fr" placeholder="Replace with"><button class="btn2" data-a="fnext">Find next</button><button class="btn2" data-a="frep">Replace</button><button class="btn2" data-a="frall">Replace all</button><span data-r="fmsg" style="font-size:12px;color:var(--mut)"></span></div>
-<div class="ss-fx"><div class="ss-addr" data-r="addr">A1</div><span class="ss-fxl">fx</span><input data-r="fbar" style="flex:1"></div>
+<div class="ss-fx"><div class="ss-addr" data-r="addr">A1</div><span class="ss-fxl">fx</span><input data-r="fbar" style="flex:1" placeholder="Tap here to type in the selected cell" inputmode="text" enterkeyhint="done" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
 <div class="ss-gw"><div class="ss-corner"></div><div class="ss-ch" data-r="ch"><div data-r="chi"></div></div><div class="ss-rh" data-r="rh"><div data-r="rhi"></div></div>
 <div class="ss-main" data-r="main" tabindex="0"><div class="ss-sz" data-r="sz"><div class="ss-lay" data-r="lay"></div><div class="ss-s ss-sr" data-r="sr"></div><div class="ss-s ss-sc" data-r="sc"></div><div class="ss-s ss-sk" data-r="sk"></div><div class="ss-sel" data-r="sel"></div><div class="ss-fp" data-r="fp" hidden></div><div class="ss-act" data-r="act"></div><div class="ss-fh" data-r="fh"></div><input class="ss-in" data-r="in" hidden inputmode="text" enterkeyhint="done" autocomplete="off" autocapitalize="off" spellcheck="false"></div></div></div>
 <div class="ss-tabs" data-r="tabs"></div>`;
@@ -309,13 +309,22 @@ export function createEditor(root,o){
   function cellAt(e){const b=main.getBoundingClientRect(),vx=e.clientX-b.left,vy=e.clientY-b.top,fw=F.c?colX[F.c+1]:0,fhh=F.r?rowY[F.r+1]:0;
     const x=vx<fw?vx:vx+main.scrollLeft,y=vy<fhh?vy:vy+main.scrollTop;return master(bs(rowY,y,NR),bs(colX,x,NC)).concat([])}
   const selKeys=()=>{const n=nr(),k=[];for(let r=n.r1;r<=n.r2;r++)for(let x=n.c1;x<=n.c2;x++)k.push(K(r,x));return k};
-  main.addEventListener("pointerdown",e=>{lastPtr=e.pointerType||"mouse"});
-  main.addEventListener("click",e=>{if(tapEdit){tapEdit=false;if(e.target!==inp)startEdit()}});
-  main.addEventListener("mousedown",e=>{if(e.target===inp)return;
+  // Touch: a short tap selects the cell AND opens the keyboard. It is handled on touchend and the default tap is cancelled,
+  // otherwise the browser moves focus to the grid right after we focus the editor and the keyboard closes again.
+  const HAS_TOUCH=typeof window!=="undefined"&&("ontouchstart" in window||(typeof navigator!=="undefined"&&navigator.maxTouchPoints>0));
+  const tapCell=(x,y)=>{if(editing)commit(inp.value);const [r,c]=cellAt({clientX:x,clientY:y});select(r,c,false,true);startEdit()};
+  main.addEventListener("pointerdown",e=>{lastPtr=e.pointerType||"mouse";tp=!HAS_TOUCH&&lastPtr==="touch"&&e.target!==inp?{x:e.clientX,y:e.clientY,t:Date.now()}:null});
+  main.addEventListener("pointercancel",()=>{tp=null});
+  main.addEventListener("pointerup",e=>{if(HAS_TOUCH||lastPtr!=="touch"||!tp)return;const m=Math.abs(e.clientX-tp.x)+Math.abs(e.clientY-tp.y),d=Date.now()-tp.t;tp=null;if(m>12||d>700||e.target===inp)return;tapCell(e.clientX,e.clientY)});
+  let tt=null;
+  main.addEventListener("touchstart",e=>{if(e.target===inp||e.target===fh||!e.touches||e.touches.length!==1){tt=null;return}lastPtr="touch";const t=e.touches[0];tt={x:t.clientX,y:t.clientY,t:Date.now()}},{passive:true});
+  main.addEventListener("touchmove",e=>{if(!tt||!e.touches||!e.touches[0])return;if(Math.abs(e.touches[0].clientX-tt.x)+Math.abs(e.touches[0].clientY-tt.y)>12)tt=null},{passive:true});
+  main.addEventListener("touchend",e=>{if(!tt)return;const g=tt;tt=null;if(Date.now()-g.t>700)return;const t=e.changedTouches&&e.changedTouches[0];if(!t)return;e.preventDefault();tapCell(t.clientX,t.clientY)});
+  main.addEventListener("touchcancel",()=>{tt=null});
+  main.addEventListener("mousedown",e=>{if(e.target===inp)return;if(lastPtr==="touch"){e.preventDefault();return}
     if(e.target===fh){drag={t:"fill"};e.preventDefault();return}
     const was=editing;if(editing)commit(inp.value);const [r,c]=cellAt(e);
-    tapEdit=lastPtr==="touch"&&!was&&!e.shiftKey&&r===S.ar&&c===S.ac&&S.r1===S.r2&&S.c1===S.c2;
-    select(r,c,e.shiftKey,true);drag=lastPtr!=="touch";main.focus({preventScroll:true});e.preventDefault()});
+    select(r,c,e.shiftKey,true);drag=true;main.focus({preventScroll:true});e.preventDefault()});
   main.addEventListener("dblclick",e=>{const [r,c]=cellAt(e);select(r,c,false,true);startEdit()});
   const onMove=e=>{if(!drag||lastPtr==="touch")return;
     if(drag.t){if(drag.t==="fill"){const [r,c]=cellAt(e);drag.to=[r,c];const n=nr(),rr=Math.max(r,n.r2),cc=Math.max(c,n.c2);fp.hidden=false;Object.assign(fp.style,{left:colX[Math.min(n.c1,c)]+"px",top:rowY[Math.min(n.r1,r)]+"px",width:colX[Math.max(n.c2,c)+1]-colX[Math.min(n.c1,c)]+"px",height:rowY[Math.max(n.r2,r)+1]-rowY[Math.min(n.r1,r)]+"px"});return}
@@ -343,7 +352,11 @@ export function createEditor(root,o){
   inp.addEventListener("blur",()=>{setTimeout(()=>{if(editing&&document.hasFocus()&&document.activeElement!==inp)commit(inp.value,0,0)},300)});
   inp.addEventListener("keydown",e=>{if(e.key==="Enter"||e.keyCode===13){commit(inp.value,e.shiftKey?-1:1,0);e.preventDefault()}else if(e.key==="Tab"){commit(inp.value,0,e.shiftKey?-1:1);e.preventDefault()}else if(e.key==="Escape")cancel();e.stopPropagation()});
   inp.addEventListener("input",()=>{fbar.value=inp.value});
-  fbar.addEventListener("keydown",e=>{if(e.key==="Enter"||e.keyCode===13){const t=fbar.value;editing=true;commit(t,1,0);e.preventDefault()}else if(e.key==="Escape"){fbar.value=raw(S.ar,S.ac);main.focus()}});
+  // Formula bar: a normal input, so the phone keyboard always opens when you tap it. Whatever you type is saved to the selected cell.
+  function commitBar(){const t=fbar.value,r=S.ar,c=S.ac;if(t!==raw(r,c))mutate(sh=>setRaw(sh,r,c,t),[K(r,c)])}
+  fbar.addEventListener("focus",()=>{if(editing)commit(inp.value)});
+  fbar.addEventListener("blur",()=>{commitBar();paint()});
+  fbar.addEventListener("keydown",e=>{if(e.key==="Enter"||e.keyCode===13){commitBar();select(S.ar+1,S.ac,false);main.focus({preventScroll:true});e.preventDefault()}else if(e.key==="Escape"){fbar.value=raw(S.ar,S.ac);main.focus({preventScroll:true})}});
 
   /* change tracking, undo / redo, autosave */
   const clone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
@@ -426,7 +439,7 @@ export function createEditor(root,o){
 
   /* toolbar + keyboard */
   root.addEventListener("click",e=>{const b=e.target.closest("[data-a],[data-tab]");if(!b)return;if(b.dataset.tab!=null){if(editing)commit(inp.value);gotoSheet(+b.dataset.tab);return}
-    const a=b.dataset.a;if(editing&&!["back"].includes(a))commit(inp.value);
+    const a=b.dataset.a;if(document.activeElement===fbar)commitBar();if(editing&&!["back"].includes(a))commit(inp.value);
     if(a==="editcell"){startEdit();return}if(a==="back"){flush().then(()=>o.onClose());return}if(a==="xlsx"||a==="csv"){flush().then(()=>o.onDownload(a,S.model,S.si));return}
     if(a==="undo")undo();else if(a==="redo")redo();else if(a==="b"||a==="i"||a==="u")tog(a);
     else if(a.startsWith("al-")){const v=a.slice(3);style(s=>{s.al=v})}else if(a.startsWith("va-")){const v=a.slice(3);style(s=>{s.va=v})}
